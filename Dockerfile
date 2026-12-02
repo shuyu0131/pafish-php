@@ -2,8 +2,8 @@ FROM php:8.3-cli-bookworm AS vendor
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends libicu-dev libzip-dev; \
-    docker-php-ext-install -j"$(nproc)" intl zip; \
+    apt-get install -y --no-install-recommends libicu-dev libpng-dev libzip-dev; \
+    docker-php-ext-install -j"$(nproc)" gd intl zip; \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2.8 /usr/bin/composer /usr/local/bin/composer

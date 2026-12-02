@@ -1665,5 +1665,15 @@
   "admin.theme_demo": "主题演示",
   "admin.enable_theme_demo": "允许访客通过网址切换前台主题",
   "admin.theme_demo_hint": "默认关闭。开启后访问 ?theme=主题目录名，当前访客继续浏览时会保持选择；访问 ?theme= 恢复正式主题。不影响其他访客或后台启用的主题。",
-  "admin.invalid_theme_demo_setting": "主题演示开关的值无效。"
+  "admin.invalid_theme_demo_setting": "主题演示开关的值无效。",
+  "admin.more_actions": "更多操作",
+  "admin.withdraw_to_draft": "撤回为草稿",
+  "js.withdraw_to_draft": "撤回为草稿",
+  "js.withdraw_to_draft_confirmation": "撤回后，这篇文章将不再公开显示。确定撤回为草稿吗？",
+  "admin.store_loading_catalogue": "正在检查应用目录，已有应用可继续浏览…",
+  "admin.store_checking_account": "正在检查账号状态…",
+  "admin.store_checking_catalogue": "正在检查最新版本…",
+  "admin.store_no_apps": "暂无可用应用。可尝试刷新目录。",
+  "js.store_all_categories": "全部分类",
+  "js.store_refresh_failed": "目录刷新失败，请稍后重试。"
 }

@@ -24,6 +24,8 @@ final class StoreCatalog
     public const SOURCE_LOCAL = 'local';
     /** 连内置商店都读不到。 */
     public const SOURCE_EMPTY = 'empty';
+    /** Cached storefront snapshot awaiting a browser-triggered revalidation. */
+    public const SOURCE_PENDING = 'pending';
 
     /**
      * @param array<int, array<string, mixed>> $items
@@ -49,6 +51,11 @@ final class StoreCatalog
     public static function cached(array $items, string $base, int $fetchedAt): self
     {
         return new self($items, self::SOURCE_CACHE, $base, $fetchedAt, '', '', 0);
+    }
+
+    public static function pending(array $items, string $base, ?int $fetchedAt): self
+    {
+        return new self($items, self::SOURCE_PENDING, $base, $fetchedAt, '', '', 0);
     }
 
     public static function stale(array $items, string $base, int $fetchedAt, string $reason, int $retryAfter): self

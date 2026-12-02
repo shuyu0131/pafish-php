@@ -64,7 +64,7 @@ $roleLabel = static function (string $role): string {
     </div>
   <?php else: ?>
     <div class="admin-table-wrap admin-user-table-wrap">
-      <table class="admin-table admin-user-table">
+      <table class="admin-table admin-user-table admin-mobile-table">
         <thead>
           <tr>
             <th class="admin-user-check-col"><input type="checkbox" id="adminUsersCheckAll" aria-label="<?= e(t('admin.select_all_users')) ?>"></th>

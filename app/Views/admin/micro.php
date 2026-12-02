@@ -70,7 +70,7 @@ window.PAFISH_MICRO_EDITOR = {
     <?php if ((int) ($per ?? 20) !== 20): ?><input type="hidden" name="per" value="<?= (int) $per ?>"><?php endif; ?>
     <button class="btn btn-primary" type="submit"><?= admin_icon('search', 15) ?><?= e(t('admin.filter')) ?></button>
   </form>
-  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th><?= e(t('admin.content')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-table-secondary"><?= e(t('admin.author')) ?></th><th class="admin-table-secondary"><?= e(t('admin.updated')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead><tbody>
+  <div class="admin-table-wrap"><table class="admin-table admin-mobile-table"><thead><tr><th><?= e(t('admin.content')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-table-secondary"><?= e(t('admin.author')) ?></th><th class="admin-table-secondary"><?= e(t('admin.updated')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead><tbody>
   <?php if ($items === []): ?><tr><td colspan="5"><div class="admin-empty-list"><?= admin_icon('message', 32) ?><p><?= e(t('admin.no_notes_yet')) ?></p><a class="btn btn-outline" href="<?= e(url_to('/admin/micro/new')) ?>"><?= e(t('admin.write_your_first_note')) ?></a></div></td></tr><?php endif; ?>
   <?php foreach ($items as $item): ?>
     <tr data-micro-row="<?= (int) $item['id'] ?>">

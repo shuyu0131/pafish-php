@@ -19,6 +19,7 @@ $editorData = [
         'excerpt' => (string) $post['excerpt'],
         'content' => (string) $post['content'],
         'contentFormat' => (string) ($post['content_format'] ?? 'markdown'),
+        'status' => (string) $post['status'],
         'template' => $template,
         'coverUrl' => (string) ($post['cover_url'] ?? ''),
         'coverAuto' => (bool) ($coverAuto ?? false),
@@ -86,7 +87,16 @@ $editorData = [
         <?php if ($isEdit && !$submissionMode): ?><p class="admin-autosave" data-autosave role="status"><?= e(t('admin.autosave_every_60_seconds')) ?></p><?php endif; ?>
       </div>
       <div class="admin-editor-header-actions">
-        <button type="submit" class="btn btn-outline" data-save="draft"><?= e(t('admin.save_draft')) ?></button>
+        <?php if ($isEdit && $post['status'] === 'PUBLISHED'): ?>
+          <details class="admin-editor-more">
+            <summary class="btn btn-ghost"><?= e(t('admin.more_actions')) ?></summary>
+            <div class="admin-editor-more-menu">
+              <button type="button" class="btn btn-danger" data-withdraw><?= e(t('admin.withdraw_to_draft')) ?></button>
+            </div>
+          </details>
+        <?php else: ?>
+          <button type="submit" class="btn btn-outline" data-save="draft"><?= e(t('admin.save_draft')) ?></button>
+        <?php endif; ?>
         <?php if (!$submissionMode || !empty($submissionCanSubmit)): ?>
           <button type="submit" class="btn btn-primary admin-publish-primary" data-save="publish"><?= $submissionMode ? (!empty($submissionReviewRequired) ? t('admin.submit_for_review') : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_and_publish') : t('admin.publish_post'))) : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_changes') : t('admin.publish_now')) ?></button>
         <?php else: ?>

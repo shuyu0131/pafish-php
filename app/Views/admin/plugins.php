@@ -2,15 +2,15 @@
 $pluginTotal = count($plugins);
 $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => !empty($plugin['active'])));
 ?>
-<div class="admin-stack admin-extension-page admin-plugin-page admin-detail-page">
+<div class="admin-stack admin-extension-page admin-plugin-page admin-detail-page admin-reference-list">
   <div data-store-update-csrf="<?= e(csrf_token()) ?>" data-store-update-url="<?= e(url_to('/admin/store/update')) ?>" hidden></div>
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.plugins')) ?></h1>
     </div>
     <div class="admin-head-actions">
-      <a class="btn btn-outline" href="<?= e(url_to('/admin/extensions/data')) ?>"><?= e(t('admin.extension_tables')) ?></a>
-      <a class="btn btn-outline" href="<?= e(url_to('/admin/store')) ?>"><?= e(t('admin.app_store')) ?></a>
+      <a class="btn btn-ghost admin-plugin-data-link" href="<?= e(url_to('/admin/extensions/data')) ?>"><?= e(t('admin.extension_tables')) ?></a>
+      <a class="btn btn-outline" href="<?= e(url_to('/admin/store?kind=plugin')) ?>"><?= e(t('admin.app_store')) ?></a>
       <button type="button" class="btn btn-primary" data-open-install="#plugin-install"><?= e(t('admin.install_plugin')) ?></button>
     </div>
   </div>
@@ -18,7 +18,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
 
   <div class="admin-resource-toolbar">
     <div class="admin-tabs admin-status-tabs" role="tablist" aria-label="<?= e(t('admin.plugin_filter')) ?>">
-      <button type="button" class="admin-tab is-active" data-plugin-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?></button>
+      <button type="button" class="admin-tab is-active" data-plugin-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?> <span class="admin-tab-count">(<?= $pluginTotal ?>)</span></button>
       <button type="button" class="admin-tab" data-plugin-filter="active" role="tab" aria-selected="false"><?= e(t('admin.active')) ?> <span class="admin-tab-count">(<?= $pluginActive ?>)</span></button>
       <button type="button" class="admin-tab" data-plugin-filter="inactive" role="tab" aria-selected="false"><?= e(t('admin.inactive')) ?> <span class="admin-tab-count">(<?= $pluginTotal - $pluginActive ?>)</span></button>
     </div>
@@ -50,7 +50,6 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
               <tr data-plugin-state="<?= $p['active'] ? 'active' : 'inactive' ?>">
                 <td>
                   <div class="admin-plugin-cell">
-                    <span class="admin-plugin-icon" aria-hidden="true"><?= admin_icon('puzzle', 22) ?></span>
                     <div class="admin-plugin-info">
                     <div class="admin-plugin-title">
                     <?php if ($p['active'] && $p['settingsCount'] > 0): ?>
@@ -58,7 +57,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
                     <?php else: ?>
                       <span class="admin-plugin-name" title="<?= e($p['title']) ?>"><?= e($p['title']) ?></span>
                     <?php endif; ?>
-                    <?php if (!empty($p['builtin'])): ?><span class="badge badge-primary admin-plugin-builtin"><?= e(t('admin.built_in')) ?></span><?php endif; ?>
+                    <?php if (!empty($p['builtin'])): ?><span class="admin-plugin-builtin"><?= e(t('admin.built_in')) ?></span><?php endif; ?>
                     <?php if ($p['active'] && ($p['frontendUrl'] ?? '') !== ''): ?>
                       <a class="admin-resource-link admin-plugin-front-link" href="<?= e(url_to((string) $p['frontendUrl'])) ?>" target="_blank" rel="noopener noreferrer" aria-label="打开<?= e($p['title']) ?>前台页面" title="<?= e(t('admin.open_public_page')) ?>"><?= admin_icon('external-link', 13) ?></a>
                     <?php endif; ?>
@@ -68,27 +67,31 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
                       <span class="admin-text-danger"><?= e($p['error']) ?></span>
                       <span class="admin-muted"><?= e(t('admin.valid_plugin_json_missing')) ?></span>
                     <?php else: ?>
-                      <span><?= e($p['description'] !== '' ? $p['description'] : t('admin.no_description_provided')) ?></span>
+                      <span class="admin-plugin-description" title="<?= e($p['description'] !== '' ? $p['description'] : t('admin.no_description_provided')) ?>"><?= e($p['description'] !== '' ? $p['description'] : t('admin.no_description_provided')) ?></span>
                       <?php if (($p['homepage'] ?? '') !== ''): ?><a class="admin-resource-link" href="<?= e($p['homepage']) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('admin.project_homepage')) ?></a><?php endif; ?>
                     <?php endif; ?>
+                  </div>
+                  <div class="admin-plugin-mobile-meta">
+                    <span>v<?= e($p['version']) ?></span>
+                    <?php if ($p['author'] !== ''): ?><span><?= e($p['author']) ?></span><?php endif; ?>
+                    <?php if (is_array($p['update'] ?? null)): ?><span class="badge badge-accent"><?= e(t('admin.update_to_v')) ?><?= e($p['update']['version']) ?></span><?php endif; ?>
                   </div>
                     </div>
                   </div>
                 </td>
                 <td class="admin-col-md admin-plugin-status-col" data-label="<?= e(t('common.status')) ?>">
                   <?php if ($p['active']): ?>
-                    <span class="badge badge-success"><?= e(t('admin.active')) ?></span>
+                    <span class="admin-plugin-state is-active"><?= e(t('admin.active')) ?></span>
                   <?php else: ?>
-                    <span class="badge"><?= e(t('admin.inactive')) ?></span>
+                    <span class="admin-plugin-state"><?= e(t('admin.inactive')) ?></span>
                   <?php endif; ?>
                 </td>
                 <td class="admin-col-md admin-plugin-secondary" data-label="<?= e(t('admin.author')) ?>">
                   <?php if (($p['authorUrl'] ?? '') !== ''): ?><a href="<?= e($p['authorUrl']) ?>" target="_blank" rel="noopener noreferrer"><?= e($p['author'] !== '' ? $p['author'] : t('admin.unknown')) ?></a><?php else: ?><?= e($p['author'] !== '' ? $p['author'] : t('admin.unknown')) ?><?php endif; ?>
                 </td>
                 <td class="admin-col-sm admin-plugin-secondary" data-label="<?= e(t('admin.version')) ?>">
-                  <?php if ($p['version'] !== ''): ?>v<?= e($p['version']) ?><?php endif; ?>
-                  <div class="admin-muted" style="font-size: 11px;">API v<?= (int) $p['apiVersion'] ?></div>
-                  <?php if (is_array($p['update'] ?? null)): ?><span class="badge badge-accent"><?= e(t('admin.update_available_v')) ?><?= e($p['update']['version']) ?></span><?php endif; ?>
+                  <div class="admin-plugin-version"><?php if ($p['version'] !== ''): ?><span>v<?= e($p['version']) ?></span><?php endif; ?><span class="admin-plugin-api">API v<?= (int) $p['apiVersion'] ?></span></div>
+                  <?php if (is_array($p['update'] ?? null)): ?><span class="admin-plugin-update-version"><?= e(t('admin.update_available_v')) ?><?= e($p['update']['version']) ?></span><?php endif; ?>
                 </td>
                 <td class="admin-col-ops" data-label="<?= e(t('common.actions')) ?>">
                   <div class="admin-row-ops">

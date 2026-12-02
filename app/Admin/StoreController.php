@@ -10,8 +10,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 /**
  * 应用商店（仅 ADMIN）：
- * - 双 Tab（主题 / 插件），卡片列表：标题/版本/描述/作者 + 已安装徽章/更新可用/安装·更新按钮
- * - 源标识：远程商店地址 / 未配置提示（远程失败显示 error）
+ * - 首屏读取本地目录，浏览器随后检查远程目录和账号，避免阻塞页面。
+ * - 主题与插件各自筛选分类，远程失败保留可浏览的目录并显示提示。
  * - 安装拒绝已存在（提示直接更新）；更新失败自动恢复旧版本
  */
 final class StoreController extends AdminController
@@ -22,27 +22,76 @@ final class StoreController extends AdminController
     public function index(Request $request, Response $response): Response
     {
         $this->guardAdmin();
+        $response->getBody()->write($this->render('store', $this->catalogData(true), t('admin.app_store')));
+        return $response;
+    }
+
+    /** GET /admin/store/catalog: refresh after the cached page is visible. */
+    public function catalog(Request $request, Response $response): Response
+    {
+        $this->guardAdmin();
+        $this->releaseSession();
+        return $this->catalogResponse($response, false);
+    }
+
+    /** A failed manual refresh keeps the last usable catalogue and its ETag. */
+    public function refresh(Request $request, Response $response): Response
+    {
+        $this->guardAdmin();
+        $this->releaseSession();
+        return $this->catalogResponse($response, true);
+    }
+
+    private function releaseSession(): void
+    {
+        // A slow remote server must not lock navigation in the same browser.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
+    private function catalogResponse(Response $response, bool $force): Response
+    {
+        $data = $this->catalogData(false, $force);
+        return $this->json($response, [
+            'ok' => true,
+            'html' => self::renderCatalogContent($data),
+            'notice' => $data['catalogNotice'],
+        ])->withHeader('Cache-Control', 'private, no-store');
+    }
+
+    private static function renderCatalogContent(array $data): string
+    {
+        extract($data, EXTR_SKIP);
+        ob_start();
+        require dirname(__DIR__) . '/Views/admin/partials/store-content.php';
+        return (string) ob_get_clean();
+    }
+
+    private function catalogData(bool $cachedOnly, bool $force = false): array
+    {
         $cats = [];
         $notices = [];
-        $accountState = Store::accountStatus();
+        $accountState = Store::accountStatus($force, $cachedOnly);
         $account = $accountState['data'];
+        $needsRefresh = $accountState['status'] === 'loading';
+        $licenses = [];
+        foreach (($account['purchases'] ?? $account['licenses'] ?? []) as $license) {
+            if (is_array($license) && ($license['status'] ?? 'active') === 'active') {
+                $licenses[(string) ($license['type'] ?? '') . ':' . (string) ($license['slug'] ?? '')] = true;
+            }
+        }
         foreach (self::KINDS as $kind) {
-            $catalog = Store::catalog($kind, 'read');
+            $catalog = Store::catalog($kind, $cachedOnly ? 'cached' : ($force ? 'refresh' : 'read'));
+            $pending = $catalog->source === \Pafish\Services\StoreCatalog::SOURCE_PENDING;
+            $needsRefresh = $needsRefresh || $pending;
             $items = $catalog->items;
             foreach ($items as &$item) {
                 $local = Store::getInstalledVersion($kind, $item['name']);
                 $item['installed'] = $local !== null;
                 $item['localVersion'] = $local ?? '';
                 $item['updateAvailable'] = $local !== null && Store::compareVersions($local, $item['version']) < 0;
-                $item['purchased'] = false;
-                if ($account) {
-                    foreach (($account['purchases'] ?? $account['licenses'] ?? []) as $license) {
-                        if (($license['type'] ?? '') === $kind && ($license['slug'] ?? '') === $item['name'] && ($license['status'] ?? 'active') === 'active') {
-                            $item['purchased'] = true;
-                            break;
-                        }
-                    }
-                }
+                $item['purchased'] = isset($licenses[$kind . ':' . $item['name']]);
             }
             unset($item);
             if ($catalog->notice !== '' && !in_array($catalog->notice, $notices, true)) {
@@ -52,33 +101,18 @@ final class StoreController extends AdminController
                 'items' => $items,
                 'base' => $catalog->base,
                 'installable' => $catalog->isInstallable(),
+                'loading' => $pending,
             ];
         }
-        $response->getBody()->write($this->render('store', [
+        return [
             'themeCat' => $cats['theme'],
             'pluginCat' => $cats['plugin'],
             'catalogNotice' => implode('；', $notices),
             'storeUrl' => Store::baseUrl(),
             'storeAccount' => $account,
             'storeAccountStatus' => $accountState['status'],
-        ], t('admin.app_store')));
-        return $response;
-    }
-
-    /** POST /admin/store/refresh：清除目录缓存并立即重新拉取，把失败原因交回页面。 */
-    public function refresh(Request $request, Response $response): Response
-    {
-        $this->guardAdmin();
-        Store::clearCatalogCache();
-        $notices = [];
-        foreach (self::KINDS as $kind) {
-            $catalog = Store::catalog($kind, 'refresh');
-            if ($catalog->notice !== '' && !in_array($catalog->notice, $notices, true)) {
-                $notices[] = $catalog->notice;
-            }
-        }
-        // ok 仍为 true：缓存已被清空是既成事实，error 只表示这次抓取没成功。
-        return $this->json($response, ['ok' => true, 'error' => implode('；', $notices)]);
+            'needsRefresh' => $needsRefresh,
+        ];
     }
 
     /** POST /admin/store/install：从商店安装 */

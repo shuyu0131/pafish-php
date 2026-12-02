@@ -34,7 +34,7 @@ $hidden = count(array_filter($items, static fn (array $item): bool => (int) $ite
     <div class="admin-empty-list card"><?= admin_icon('menu', 32) ?><p><?= e(t('admin.no_menu_items_yet')) ?></p></div>
   <?php else: ?>
     <div class="admin-table-wrap admin-order-table-wrap">
-      <table class="admin-table admin-order-table">
+      <table class="admin-table admin-order-table admin-mobile-table">
         <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('admin.url')) ?></th><th><?= e(t('common.status')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead>
         <tbody>
           <?php foreach ($items as $item): ?>

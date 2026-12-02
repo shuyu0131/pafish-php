@@ -5,7 +5,7 @@
  * - slug 联动（未手动修改时随标题生成）、标签点选+新建、封面上传/媒体库
  * - 高级选项：定时发布、置顶、访问密码、外链、分类内置顶、自定义字段
  * - 提交校验 → AJAX 保存 → 发布后跳转列表，草稿留在编辑页
- * - Ctrl+S 快速存草稿；编辑模式每 60 秒自动保存（dirty 检测）
+ * - Ctrl+S 保存并保留已有状态；编辑模式每 60 秒自动保存（dirty 检测）
  * - 媒体弹窗（本地上传 / 媒体库 24/页 + 500ms 防抖搜索）
  */
 (function () {
@@ -781,13 +781,30 @@
     $$("[data-save]").forEach(function (b) {
       b.addEventListener("click", function () { submit(b.getAttribute("data-save")); });
     });
+    $$("[data-withdraw]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (pending) return;
+        var confirm = window.pafishConfirm
+          ? window.pafishConfirm(window.pafishT("js.withdraw_to_draft_confirmation"), {
+            title: window.pafishT("js.withdraw_to_draft"), accept: window.pafishT("js.withdraw_to_draft"), danger: true
+          })
+          : Promise.resolve(window.confirm(window.pafishT("js.withdraw_to_draft_confirmation")));
+        confirm.then(function (accepted) {
+          if (!accepted) return;
+          var menu = button.closest("details");
+          if (menu) menu.open = false;
+          submit("draft");
+        });
+      });
+    });
     els.form.addEventListener("submit", function (e) { e.preventDefault(); });
 
-    // Ctrl+S 存草稿
+    // The existing auto action persists content while keeping publication/review
+    // and schedule state. A new unsaved article is explicitly saved as a draft.
     window.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        submit("draft");
+        submit(isEdit ? "auto" : "draft");
       }
     });
 

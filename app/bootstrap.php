@@ -216,6 +216,19 @@ if ($configFile === null) {
 }
 Config::load($configFile);
 
+// Editor assets only need the enabled-plugin list and file whitelist. Do not run
+// migrations, acquire the user's session lock or boot extensions per JS/CSS/font.
+if (str_starts_with($__path, '/editor-assets/')) {
+    Url::init($__scriptName);
+    [$__plugin, $__asset] = array_pad(explode('/', substr($__path, strlen('/editor-assets/')), 2), 2, '');
+    $__request = \Slim\Factory\ServerRequestCreatorFactory::create()->createServerRequestFromGlobals();
+    $__response = (new \Pafish\Http\EditorAssetController())->serve($__request, new \Slim\Psr7\Response(), [
+        'plugin' => $__plugin, 'path' => $__asset,
+    ]);
+    (new \Slim\ResponseEmitter())->emit($__response);
+    exit;
+}
+
 // Apply small, idempotent schema migrations before controllers query new fields.
 try {
     \Pafish\Services\Migrator::run(\Pafish\Core\DB::pdo(), PAFISH_ROOT . '/migrations');

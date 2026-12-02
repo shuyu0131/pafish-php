@@ -325,7 +325,7 @@ final class PostsController extends AdminController
                         "SELECT * FROM posts WHERE id IN ({$in}) AND deleted_at IS NULL AND status <> 'PUBLISHED'",
                         $ids
                     );
-                    DB::execute("UPDATE posts SET status='PUBLISHED',published_at=NOW(),review_note=NULL,reviewed_by=?,reviewed_at=NOW() WHERE id IN ({$in}) AND deleted_at IS NULL", array_merge([(int) (\Pafish\Core\Auth::id() ?? 0)], $ids));
+                    DB::execute("UPDATE posts SET status='PUBLISHED',published_at=NOW(),review_note=NULL,reviewed_by=?,reviewed_at=NOW() WHERE id IN ({$in}) AND deleted_at IS NULL AND status <> 'PUBLISHED'", array_merge([(int) (\Pafish\Core\Auth::id() ?? 0)], $ids));
                     break;
                 case 'draft':
                     DB::execute("UPDATE posts SET status = 'DRAFT', published_at = NULL WHERE id IN ({$in}) AND deleted_at IS NULL", $ids);
@@ -659,6 +659,11 @@ final class PostsController extends AdminController
             $reviewRequired = $userSubmission && Settings::get('submissions_need_review', 'true') !== 'false';
             $status = $reviewRequired ? 'PENDING' : 'PUBLISHED';
             $publishedAt = $reviewRequired ? null : date('Y-m-d H:i:s');
+            // Saving an already public article is an update, not a new publication.
+            // Preserve chronology (and date-based permalinks) until it leaves PUBLISHED.
+            if (!$reviewRequired && ($stored['status'] ?? '') === 'PUBLISHED') {
+                $publishedAt = $stored['published_at'];
+            }
         } elseif ($action === 'schedule') {
             $scheduledAt = (string) ($body['scheduled_at'] ?? '');
             if ($scheduledAt === '') {

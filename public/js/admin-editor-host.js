@@ -4,20 +4,44 @@
   var factories = {};
   var resources = {};
 
+  function queryAssetUrl(url) {
+    var parsed = new URL(url, window.location.href);
+    var marker = parsed.pathname.indexOf('/editor-assets/');
+    if (parsed.origin !== window.location.origin || marker < 0) return null;
+    var route = parsed.pathname.slice(marker + 1);
+    parsed.pathname = parsed.pathname.slice(0, marker) + '/index.php';
+    parsed.searchParams.set('p', route);
+    return parsed.href;
+  }
+
   function asset(url, style) {
+    // Old descriptors may contain pretty URLs. Go straight to PHP instead of
+    // waiting for a static-file location to fail before trying the same file again.
+    url = queryAssetUrl(url) || url;
     if (resources[url]) return resources[url];
     resources[url] = new Promise(function (resolve, reject) {
       var node = document.createElement(style ? 'link' : 'script');
       if (style) { node.rel = 'stylesheet'; node.href = url; }
       else { node.src = url; node.async = false; }
-      var timeout = setTimeout(function () { fail(); }, 15000);
+      var settled = false;
+      var timeout = setTimeout(fail, 15000);
       function fail() {
+        if (settled) return;
+        settled = true;
         clearTimeout(timeout);
+        node.onload = node.onerror = null;
         node.remove();
         delete resources[url];
-        reject(new Error(window.pafishT("js.unable_to_load_editor_assets_the_default_editor")));
+        var error = new Error(window.pafishT("js.unable_to_load_editor_assets_the_default_editor"));
+        error.assetUrl = url;
+        reject(error);
       }
-      node.onload = function () { clearTimeout(timeout); resolve(); };
+      node.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        resolve();
+      };
       node.onerror = fail;
       document.head.appendChild(node);
     });
@@ -81,10 +105,12 @@
       if (formatField && (format === 'html' || format === 'markdown')) formatField.value = format;
     };
     var isNewContent = options.newContent === true || (formatField && formatField.dataset.editorNew === '1');
+    var initialFormat = options.getFormat();
     var selectedFormat = available[selected] && available[selected].format || 'markdown';
     // A new empty document takes the configured editor's native format. Existing
     // documents keep their stored format, even when a different editor is active.
-    if (isNewContent && !options.field.value.trim() && selected !== 'default') {
+    var adoptedFormat = isNewContent && !options.field.value.trim() && selected !== 'default';
+    if (adoptedFormat) {
       options.setFormat(selectedFormat);
     }
     // HTML 编辑器可以把已有 Markdown 先转换成可视内容；只有作者实际修改
@@ -167,8 +193,10 @@
       options.mount.setAttribute('aria-busy', 'true');
       message(id === 'default' ? '' : window.pafishT("js.loading_editor"));
       var provider = available[id] || available.default;
-      var sequence = Promise.all(provider.styles.map(function (url) { return asset(url, true); }));
-      provider.scripts.forEach(function (url) { sequence = sequence.then(function () { return asset(url, false); }); });
+      // Dynamic scripts with async=false download together and execute in insertion
+      // order. Dependencies stay ordered without paying a full round trip per file.
+      var sequence = Promise.all(provider.styles.map(function (url) { return asset(url, true); })
+        .concat(provider.scripts.map(function (url) { return asset(url, false); })));
       return sequence.then(function () {
         // Keep the old editor editable while downloading, and read its latest value now.
         currentValue();
@@ -201,9 +229,16 @@
       }).catch(function (error) {
         restoreMedia();
         if (instance && instance.destroy) instance.destroy();
+        // An empty new document adopted the plugin's format before startup.
+        // Undo that choice on failure so the default Markdown toolbar can boot.
+        // Existing bodies and any content produced during startup keep their format.
+        if (adoptedFormat && !options.field.value.trim()) options.setFormat(initialFormat);
         instance = createDefault();
         selected = 'default';
-        message(error.message || window.pafishT("js.unable_to_load_the_editor_the_default_editor"));
+        message((provider.label ? provider.label + ': ' : '') + (error.message || window.pafishT("js.unable_to_load_the_editor_the_default_editor")));
+        if (window.console && typeof window.console.warn === 'function') {
+          window.console.warn('[pafish editor] ' + id, error.assetUrl || error.message);
+        }
         notifyReady();
         return false;
       }).then(function (ok) {

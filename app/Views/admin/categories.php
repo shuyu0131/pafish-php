@@ -20,7 +20,7 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
     <!-- 树形列表 -->
     <div class="admin-cat-tree">
       <div class="admin-table-wrap">
-        <table class="admin-table admin-categories-table">
+        <table class="admin-table admin-categories-table admin-mobile-table">
           <thead>
             <tr>
               <th><?= e(t('common.name')) ?></th>

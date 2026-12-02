@@ -38,30 +38,6 @@ $typeHints = [
   </div>
 
   <div class="admin-widget-layout">
-    <section class="admin-widget-side">
-      <div class="admin-widget-available">
-        <div class="admin-widget-panel-head">
-          <div>
-            <h2 class="admin-card-title"><?= e(t('admin.available_widgets')) ?></h2>
-          </div>
-        </div>
-        <div class="admin-widget-available-list">
-          <?php foreach ($types as $t): ?>
-            <div class="admin-widget-available-row">
-              <div>
-                <strong><?= e($typeLabels[$t] ?? $t) ?></strong>
-                <span><?= e($typeHints[$t] ?? '') ?></span>
-              </div>
-              <button type="button" class="btn btn-outline btn-sm admin-widget-add" data-widget-add="<?= e($t) ?>"<?= isset($existingTypes[$t]) && $t !== 'custom' ? ' disabled' : '' ?>>
-                <?= isset($existingTypes[$t]) && $t !== 'custom' ? t('admin.added') : t('common.add') ?>
-              </button>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
-
-    </section>
-
     <section class="admin-widget-active">
       <div class="admin-widget-panel-head">
         <div>
@@ -129,6 +105,30 @@ $typeHints = [
       <?php endforeach; ?>
         </div>
       <?php endif; ?>
+    </section>
+
+    <section class="admin-widget-side">
+      <div class="admin-widget-available">
+        <div class="admin-widget-panel-head">
+          <div>
+            <h2 class="admin-card-title"><?= e(t('admin.available_widgets')) ?></h2>
+          </div>
+        </div>
+        <div class="admin-widget-available-list">
+          <?php foreach ($types as $t): ?>
+            <div class="admin-widget-available-row">
+              <div>
+                <strong><?= e($typeLabels[$t] ?? $t) ?></strong>
+                <span><?= e($typeHints[$t] ?? '') ?></span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm admin-widget-add" data-widget-add="<?= e($t) ?>"<?= isset($existingTypes[$t]) && $t !== 'custom' ? ' disabled' : '' ?>>
+                <?= isset($existingTypes[$t]) && $t !== 'custom' ? t('admin.added') : t('common.add') ?>
+              </button>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
     </section>
   </div>
 </div>

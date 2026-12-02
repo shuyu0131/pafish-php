@@ -167,6 +167,7 @@
     select.dataset.adminControl = "select";
     var control = document.createElement("span");
     control.className = "admin-control admin-select-control";
+    control.hidden = select.hidden;
     select.parentNode.insertBefore(control, select);
     control.appendChild(select);
 
@@ -227,6 +228,7 @@
     }
 
     function sync() {
+      control.hidden = select.hidden;
       var option = select.options[select.selectedIndex];
       if (paragraphStyle) {
         if (!trigger.firstChild) trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12M9 5v14M5 19h8m4-8 3 3 3-3"/></svg>';
@@ -385,6 +387,7 @@
       do { index += direction; } while (index >= 0 && index < select.options.length && select.options[index].disabled);
       if (index >= 0 && index < select.options.length) { select.selectedIndex = index; emit(select); }
     });
+    new MutationObserver(function () { control.hidden = select.hidden; }).observe(select, {attributes: true, attributeFilter: ['hidden']});
     select.addEventListener("change", sync);
     select.addEventListener("input", sync);
     // Views that change a native select's disabled/options state in code can

@@ -47,18 +47,19 @@ $pageUrl = function (int $p, string $t = '', int $size = 48) use ($q, $date, $vi
 $pageCsrf = csrf_token();
 $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip,.rar,.7z,.tar,.gz,.mp3,.wav,.ogg,.m4a,.flac,.mp4,.webm,.mov,.mkv';
 ?>
-<div class="admin-stack admin-detail-page">
+<div class="admin-stack admin-detail-page admin-media-page">
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.media_library')) ?></h1>
       <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $total ?> <?= e(t('admin.media_files')) ?></p>
     </div>
     <div class="admin-head-actions">
-<?php if ($canRebuildReferences ?? false): ?>
-      <button type="button" class="btn btn-outline" id="btnRebuildReferences"><?= e(t('admin.rebuild_media_references')) ?></button>
-<?php endif; ?>
 <button type="button" class="btn btn-outline" id="btnAddExternal" title="<?= e(t('admin.add_external_resource')) ?>" aria-label="<?= e(t('admin.add_external_resource')) ?>"><?= admin_icon('link', 15) ?><span><?= e(t('admin.add_external_resource')) ?></span></button>
-<button type="button" class="btn btn-primary" id="btnUploadMedia"><?= admin_icon('upload', 15) ?><span id="btnUploadLabel"><?= e(t('admin.upload_media')) ?></span></button></div>
+<button type="button" class="btn btn-primary" id="btnUploadMedia"><?= admin_icon('upload', 15) ?><span id="btnUploadLabel"><?= e(t('admin.upload_media')) ?></span></button>
+<?php if ($canRebuildReferences ?? false): ?>
+      <button type="button" class="btn btn-ghost" id="btnRebuildReferences"><?= e(t('admin.rebuild_media_references')) ?></button>
+<?php endif; ?>
+</div>
   </div>
 
   <?php if (!($referencesReady ?? true)): ?>
@@ -66,8 +67,8 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
   <?php endif; ?>
   <div class="admin-media-toolbar">
     <div class="admin-media-query">
-      <input type="search" class="input admin-media-search" id="mediaQ" placeholder="<?= e(t('admin.search_filenames')) ?>" value="<?= e($q) ?>" autocomplete="off">
-      <input type="date" class="input admin-media-date" id="mediaDate" value="<?= e($date) ?>" title="<?= e(t('admin.filter_by_date')) ?>">
+      <input type="search" class="input admin-media-search" id="mediaQ" aria-label="<?= e(t('admin.search_filenames')) ?>" placeholder="<?= e(t('admin.search_filenames')) ?>" value="<?= e($q) ?>" autocomplete="off">
+      <input type="date" class="input admin-media-date" id="mediaDate" value="<?= e($date) ?>" title="<?= e(t('admin.filter_by_date')) ?>" aria-label="<?= e(t('admin.filter_by_date')) ?>">
     </div>
     <div class="admin-media-filters">
       <?php foreach ($filters as $val => $label): ?>

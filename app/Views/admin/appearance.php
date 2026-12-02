@@ -17,11 +17,11 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
 
   <div class="admin-resource-toolbar">
     <div class="admin-tabs admin-status-tabs" role="tablist" aria-label="<?= e(t('admin.theme_filter')) ?>">
-      <button type="button" class="admin-tab is-active" data-theme-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?></button>
+      <button type="button" class="admin-tab is-active" data-theme-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?> <span class="admin-tab-count">(<?= $themeTotal ?>)</span></button>
       <button type="button" class="admin-tab" data-theme-filter="active" role="tab" aria-selected="false"><?= e(t('admin.current_theme')) ?> <span class="admin-tab-count">(<?= $themeActive ?>)</span></button>
       <button type="button" class="admin-tab" data-theme-filter="inactive" role="tab" aria-selected="false"><?= e(t('admin.inactive')) ?> <span class="admin-tab-count">(<?= $themeTotal - $themeActive ?>)</span></button>
     </div>
-    <input type="search" id="themeSearch" class="input admin-resource-search" placeholder="<?= e(t('admin.search_theme_names_or_descriptions')) ?>" autocomplete="off">
+    <input type="search" id="themeSearch" class="input admin-resource-search" aria-label="<?= e(t('admin.search_theme_names_or_descriptions')) ?>" placeholder="<?= e(t('admin.search_theme_names_or_descriptions')) ?>" autocomplete="off">
   </div>
 
   <div class="admin-installed-theme-grid">

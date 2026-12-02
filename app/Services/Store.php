@@ -68,7 +68,7 @@ final class Store
      * 必然带 Authorization 头，既不会被任何中间层缓存，也不该在每次打开商店页
      * 以及随后的安装/更新里重复请求。
      */
-    public static function accountStatus(bool $forceRefresh = false): array
+    public static function accountStatus(bool $forceRefresh = false, bool $cachedOnly = false): array
     {
         $token = trim((string) Settings::get('store_account_token', ''));
         if ($token === '') {
@@ -83,6 +83,9 @@ final class Store
         if (!$forceRefresh && $cached !== null && (time() - $cached['at']) <= self::accountTtl($cached['state'])) {
             self::$accountMemo = ['key' => $key, 'state' => $cached['state']];
             return $cached['state'];
+        }
+        if ($cachedOnly) {
+            return ['status' => 'loading', 'data' => null];
         }
         $state = self::fetchAccountState($token);
         self::writeAccountCache($key, $state);
@@ -148,7 +151,7 @@ final class Store
         return Version::compare($a, $b);
     }
 
-    /** 读取应用商店目录。 */
+    /** Read/refresh a catalogue, or use cached intent for a network-free snapshot. */
     public static function catalog(string $kind, string $intent = 'read'): StoreCatalog
     {
         if (!in_array($kind, array_keys(self::KIND_FILE), true)) {
@@ -161,9 +164,9 @@ final class Store
         $at = (int) ($cache['at'] ?? 0);
         $fail = is_array($cache['fail'] ?? null) ? $cache['fail'] : null;
         $age = $at > 0 ? max(0, time() - $at) : PHP_INT_MAX;
-        $usable = $items !== [] && $age <= self::CATALOG_STALE_MAX_AGE;
+        $usable = $cache !== null && $at > 0 && $age <= self::CATALOG_STALE_MAX_AGE;
 
-        if (!$force && $items !== [] && $age <= self::CATALOG_FRESH_TTL) {
+        if (!$force && $usable && $fail === null && $age <= self::CATALOG_FRESH_TTL) {
             return StoreCatalog::cached($items, $base, $at);
         }
 
@@ -172,13 +175,19 @@ final class Store
             return self::degrade($kind, $usable ? $items : [], $usable ? $at : null, $base, '此前的目录请求失败，正在退避', $wait);
         }
 
+        // The storefront shell must never wait for the official server. Its
+        // browser request revalidates this snapshot after the page is usable.
+        if ($intent === 'cached') {
+            return StoreCatalog::pending($usable ? $items : [], $base, $usable ? $at : null);
+        }
+
         $reason = '';
         try {
             $url = $base . '/api/runtime-store/v1/catalog?kind=' . rawurlencode($kind);
             $etag = (string) ($cache['etag'] ?? '');
-            $response = OutboundHttp::fetch($url, self::MAX_ZIP_BYTES, $etag !== '' ? ['If-None-Match: ' . $etag] : []);
+            $response = OutboundHttp::fetch($url, self::MAX_ZIP_BYTES, $etag !== '' ? ['If-None-Match: ' . $etag] : [], 8);
             $status = (int) ($response['status'] ?? 0);
-            if ($status === 304 && $items !== [] && $etag !== '') {
+            if ($status === 304 && $cache !== null && $at > 0 && $etag !== '') {
                 // 目录未变更：沿用本地数据，只把获取时间推进，省掉整份目录的传输。
                 self::writeCatalogCache($kind, $items, time(), null, $etag);
                 return StoreCatalog::remote($items, $base, time());
@@ -194,7 +203,7 @@ final class Store
             $fail = self::nextFailure($fail);
             // 保留原有 items、它们真正的获取时间，以及仍然有效的 ETag：
             // 写入 time() 会让过期数据伪装成新鲜数据，丢掉 ETag 会让下次白白重下整份目录。
-            self::writeCatalogCache($kind, $items, $at > 0 ? $at : null, $fail, (string) ($cache['etag'] ?? ''));
+            self::writeCatalogCache($kind, $items, $at, $fail, (string) ($cache['etag'] ?? ''));
         }
 
         return self::degrade(

@@ -281,6 +281,7 @@ $app->group('/admin', function ($group) {
 
     // 应用商店（仅 ADMIN：目录双 Tab / 安装 / 更新·回滚）
     $group->get('/store', [StoreController::class, 'index']);
+    $group->get('/store/catalog', [StoreController::class, 'catalog']);
     $group->post('/store/refresh', [StoreController::class, 'refresh']);
     $group->post('/store/install', [StoreController::class, 'install']);
     $group->post('/store/update', [StoreController::class, 'update']);

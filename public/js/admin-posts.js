@@ -62,12 +62,13 @@
     var n = selectedIds().length;
     batchBar.hidden = n === 0;
     if (countEl) countEl.textContent = n;
+    syncBatchControls();
     [opSelect, moveSelect, applyBtn, batchBar.querySelector("[data-batch-clear]")].forEach(function (control) {
       if (!control) return;
-      control.disabled = n === 0;
+      control.disabled = n === 0 || (control === applyBtn && opSelect && !opSelect.value);
       var wrapper = control.closest ? control.closest(".admin-control") : null;
       var trigger = wrapper && wrapper.querySelector(".admin-control-trigger");
-      if (trigger) trigger.disabled = n === 0;
+      if (trigger) trigger.disabled = control.disabled;
     });
     if (allCheck) {
       var some = rowChecks.some(function (c) { return c.checked; });
@@ -76,6 +77,7 @@
       allCheck.indeterminate = some && !all;
     }
   }
+  if (opSelect) opSelect.addEventListener("change", updateBatchBar);
   rowChecks.forEach(function (c) { c.addEventListener("change", updateBatchBar); });
   if (allCheck) {
     allCheck.addEventListener("change", function () {
@@ -100,6 +102,7 @@
       var submitter = e.submitter || applyBtn;
       if (!submitter) return;
       var op = opSelect ? opSelect.value : submitter.value;
+      if (!op) return;
       if (op === "move") {
         var moveSel = moveSelect;
         if (!moveSel.value) { pafishNotify(window.pafishT("js.select_a_destination_category_first"), true); return; }

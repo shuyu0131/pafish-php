@@ -26,7 +26,7 @@
   </form>
 
   <div class="admin-table-wrap">
-    <table class="admin-table admin-pages-table">
+    <table class="admin-table admin-pages-table admin-mobile-table">
       <thead>
         <tr>
           <th><?= e(t('common.title')) ?></th>

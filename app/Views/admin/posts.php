@@ -40,7 +40,7 @@ $sortItems = [
 $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
 $canReview = ($role ?? '') === 'ADMIN';
 ?>
-<div class="admin-stack admin-list-page admin-posts-list">
+<div class="admin-stack admin-list-page admin-posts-list admin-reference-list">
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.posts')) ?></h1>
@@ -50,7 +50,6 @@ $canReview = ($role ?? '') === 'ADMIN';
     </div>
   <?php if ($canEdit): ?>
   <div class="admin-head-actions">
-    <?php if ($canReview && ($counts['PENDING'] ?? 0) > 0): ?><a class="btn btn-outline" href="<?= e(url_to('/admin/posts?status=PENDING')) ?>"><?= e(t('admin.pending_review')) ?> <?= (int) $counts['PENDING'] ?></a><?php endif; ?>
     <a class="btn btn-primary" href="<?= e(url_to('/admin/posts/new')) ?>"><?= admin_icon('pen', 15) ?><?= e(t('admin.write_a_post')) ?></a>
     <a class="btn btn-outline" href="<?= e(url_to('/admin/posts/import')) ?>"><?= admin_icon('upload', 15) ?><?= e(t('admin.import_markdown')) ?></a>
   </div>
@@ -100,7 +99,7 @@ $canReview = ($role ?? '') === 'ADMIN';
   </div>
 
   <!-- 表格 -->
-  <div class="admin-table-wrap">
+  <div class="admin-table-wrap" role="region" aria-label="<?= e(t('admin.posts')) ?>" tabindex="0">
     <table class="admin-table admin-posts-table">
       <thead>
         <tr>
@@ -144,6 +143,7 @@ $canReview = ($role ?? '') === 'ADMIN';
                 <?php if ($p['category_name']): ?><a href="<?= e(url_to(admin_posts_url($params, ['category' => (string) $p['category_id']], $per))) ?>"><?= e($p['category_name']) ?></a><?php else: ?><span><?= e(t('admin.uncategorized')) ?></span><?php endif; ?>
                 <a href="<?= e(url_to(admin_posts_url($params, ['author' => (string) $p['author_id']], $per))) ?>"><?= e($p['author_username']) ?></a>
                 <time title="<?= e(($isTrash ? t('admin.deleted_d9f0c4') : ($params['sort'] === 'updated' || !$p['published_at'] ? t('admin.updated_4668a1') : t('admin.published_55f0f1'))) . format_date($listTime, 'yyyy-MM-dd HH:mm')) ?>" datetime="<?= e((string) $listTime) ?>"><?= e(format_date($listTime, 'yyyy-MM-dd')) ?></time>
+                <span class="admin-table-mobile-stats"><?= e(t('common.comments')) ?> <?= (int) $p['comment_count'] ?> · <?= e(t('admin.views')) ?> <?= number_format((int) $p['view_count']) ?> · <?= e(t('admin.likes_bookmarks')) ?> <?= (int) $p['like_count'] ?> / <?= (int) $p['favorite_count'] ?></span>
               </div>
             </td>
             <td class="admin-post-category admin-table-secondary" data-label="<?= e(t('common.category')) ?>">
@@ -164,7 +164,7 @@ $canReview = ($role ?? '') === 'ADMIN';
                     <button type="submit" class="btn btn-primary btn-sm" title="<?= e(t('admin.approve_and_publish')) ?>"><?= e(t('admin.approve')) ?></button>
                   </form>
                   <details class="admin-review-return">
-                    <summary class="admin-icon-btn" title="<?= e(t('admin.request_changes')) ?>" aria-label="<?= e(t('admin.request_changes')) ?>"><?= admin_icon('corner-down-right', 15) ?></summary>
+                    <summary class="admin-list-action" title="<?= e(t('admin.request_changes')) ?>"><?= e(t('admin.return')) ?></summary>
                     <form method="post" action="<?= e(url_to('/admin/posts/' . (int) $p['id'] . '/review')) ?>">
                       <?= csrf_field() ?><input type="hidden" name="decision" value="changes_requested">
                       <label class="admin-sr-only" for="review-note-list-<?= (int) $p['id'] ?>"><?= e(t('admin.change_request')) ?></label>
@@ -173,25 +173,25 @@ $canReview = ($role ?? '') === 'ADMIN';
                     </form>
                   </details>
                 <?php endif; ?>
-                <a class="admin-icon-btn" href="<?= e(url_to('/admin/posts/' . $p['id'] . '/edit')) ?>" title="<?= e(t('common.edit')) ?>"><?= admin_icon('edit', 15) ?></a>
+                <a class="admin-list-action" href="<?= e(url_to('/admin/posts/' . $p['id'] . '/edit')) ?>"><?= e(t('common.edit')) ?></a>
                 <?php if (!$isTrash && $p['status'] === 'PUBLISHED'): ?>
-                  <a class="admin-icon-btn" href="<?= e(content_url('post', $p)) ?>" target="_blank" rel="noopener" title="<?= e(t('admin.view')) ?>"><?= admin_icon('eye', 15) ?></a>
+                  <a class="admin-list-action" href="<?= e(content_url('post', $p)) ?>" target="_blank" rel="noopener"><?= e(t('admin.view')) ?></a>
                 <?php endif; ?>
                 <?php if ($isTrash): ?>
                   <form class="admin-inline-form" method="post" action="<?= e(url_to('/admin/posts/' . $p['id'] . '/restore')) ?>">
                     <?= csrf_field() ?>
-                    <button type="submit" class="admin-icon-btn" title="<?= e(t('admin.restore')) ?>"><?= admin_icon('arrow-left', 15) ?></button>
+                    <button type="submit" class="admin-list-action"><?= e(t('admin.restore')) ?></button>
                   </form>
                   <form class="admin-inline-form" method="post" action="<?= e(url_to('/admin/posts/' . $p['id'] . '/purge')) ?>"
                         data-confirm="<?= e(t('admin.confirm_purge_post', ['title' => $p['title']])) ?>">
                     <?= csrf_field() ?>
-                    <button type="submit" class="admin-icon-btn admin-danger-btn" title="<?= e(t('admin.delete_permanently')) ?>"><?= admin_icon('trash', 15) ?></button>
+                    <button type="submit" class="admin-list-action admin-danger-btn"><?= e(t('admin.delete_permanently')) ?></button>
                   </form>
                 <?php else: ?>
                   <form class="admin-inline-form" method="post" action="<?= e(url_to('/admin/posts/' . $p['id'] . '/delete')) ?>"
                         data-confirm="<?= e(t('admin.confirm_trash_post', ['title' => $p['title']])) ?>">
                     <?= csrf_field() ?>
-                    <button type="submit" class="admin-icon-btn admin-danger-btn" title="<?= e(t('admin.move_to_trash')) ?>"><?= admin_icon('trash', 15) ?></button>
+                    <button type="submit" class="admin-list-action admin-danger-btn" title="<?= e(t('admin.move_to_trash')) ?>"><?= e(t('common.delete')) ?></button>
                   </form>
                 <?php endif; ?>
               </div>
@@ -209,11 +209,13 @@ $canReview = ($role ?? '') === 'ADMIN';
     <span class="admin-batch-count"><?= e(t('admin.selected')) ?> <span class="admin-batch-count-number">0</span> <?= e(t('admin.posts_69007d')) ?></span>
     <?php if ($isTrash): ?>
       <select class="input admin-batch-op" name="op" aria-label="<?= e(t('admin.batch_actions')) ?>">
+        <option value=""><?= e(t('admin.choose_action')) ?></option>
         <option value="restore"><?= e(t('admin.restore')) ?></option>
         <option value="purge" data-batch-confirm="<?= e(t('admin.confirm_purge_posts')) ?>"><?= e(t('admin.delete_permanently')) ?></option>
       </select>
     <?php else: ?>
       <select class="input admin-batch-op" name="op" aria-label="<?= e(t('admin.batch_actions')) ?>">
+        <option value=""><?= e(t('admin.choose_action')) ?></option>
         <option value="publish"><?= e(t('admin.publish_now')) ?></option>
         <option value="draft"><?= e(t('admin.move_to_draft')) ?></option>
         <option value="pin"><?= e(t('admin.pin')) ?></option>
@@ -221,7 +223,7 @@ $canReview = ($role ?? '') === 'ADMIN';
         <option value="move"><?= e(t('admin.move_to_category')) ?></option>
         <option value="delete" data-batch-confirm="<?= e(t('admin.confirm_trash_posts')) ?>"><?= e(t('admin.move_to_trash')) ?></option>
       </select>
-      <select class="input admin-batch-move" name="category_id">
+      <select class="input admin-batch-move" name="category_id" aria-label="<?= e(t('admin.choose_category')) ?>" hidden>
         <option value=""><?= e(t('admin.choose_category')) ?></option>
         <option value="none"><?= e(t('admin.uncategorized')) ?></option>
         <?php foreach ($catTree as $c): ?>

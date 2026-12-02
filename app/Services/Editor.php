@@ -66,8 +66,46 @@ final class Editor
         if ($file === null) {
             throw new \InvalidArgumentException('编辑器资源不存在');
         }
-        $url = Url::to('/editor-assets/' . $plugin . '/' . implode('/', array_map('rawurlencode', explode('/', $path))));
-        return $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($file);
+        // Virtual assets must reach PHP even when a hosting panel intercepts *.js/*.css.
+        $url = Url::base() . '/index.php?p=editor-assets/' . $plugin . '/' . implode('/', array_map('rawurlencode', explode('/', $path)));
+        return $url . '&v=' . rawurlencode(\Pafish\Core\Version::current() . '-' . (string) filemtime($file));
+    }
+
+    /** Resolve CSS dependencies against the plugin file, not index.php's directory. */
+    public static function assetContent(string $plugin, string $path, string $file): string
+    {
+        $body = (string) file_get_contents($file);
+        if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'css') return $body;
+        $resolve = static function (string $reference) use ($plugin, $path): ?string {
+            if ($reference === '' || preg_match('~^(?:[a-z][a-z0-9+.-]*:|/|\#)~i', $reference) === 1) return null;
+            [$reference, $fragment] = array_pad(explode('#', $reference, 2), 2, null);
+            [$reference, $query] = array_pad(explode('?', $reference, 2), 2, null);
+            $parts = [];
+            foreach (explode('/', dirname($path) . '/' . rawurldecode($reference)) as $part) {
+                if ($part === '' || $part === '.') continue;
+                if ($part === '..') { if ($parts === []) return null; array_pop($parts); }
+                else $parts[] = $part;
+            }
+            $resolved = implode('/', $parts);
+            if (self::assetFile($plugin, $resolved) === null) return null;
+            return self::assetUrl($plugin, $resolved)
+                . ($query !== null && $query !== '' ? '&' . $query : '')
+                . ($fragment !== null ? '#' . $fragment : '');
+        };
+        $pattern = <<<'REGEX'
+~url\(\s*(?:(["'])(.*?)\1|([^\s"'()]+))\s*\)~is
+REGEX;
+        $body = preg_replace_callback($pattern, static function (array $match) use ($resolve): string {
+            $url = $resolve($match[2] !== '' ? $match[2] : ($match[3] ?? ''));
+            return $url === null ? $match[0] : 'url(' . json_encode($url, JSON_UNESCAPED_SLASHES) . ')';
+        }, $body) ?? $body;
+        $imports = <<<'REGEX'
+~(@import\s+)(["'])(.*?)\2~is
+REGEX;
+        return preg_replace_callback($imports, static function (array $match) use ($resolve): string {
+            $url = $resolve($match[3]);
+            return $url === null ? $match[0] : $match[1] . 'url(' . json_encode($url, JSON_UNESCAPED_SLASHES) . ')';
+        }, $body) ?? $body;
     }
 
     /** 公开启用插件 assets/ 下的静态文件。 */
@@ -78,7 +116,7 @@ final class Editor
             || !str_starts_with($path, 'assets/')
             || preg_match('#^[a-zA-Z0-9_./-]+$#D', $path) !== 1
             || str_contains($path, '..') || str_contains($path, '//')
-            || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['js', 'css', 'woff', 'woff2', 'svg', 'png'], true)) {
+            || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['js', 'css', 'woff', 'woff2', 'ttf', 'eot', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico'], true)) {
             return null;
         }
         $root = realpath(Plugin::root() . '/' . $plugin . '/assets');

@@ -1665,5 +1665,15 @@
   "admin.theme_demo": "Theme demos",
   "admin.enable_theme_demo": "Allow visitors to switch frontend themes through the URL",
   "admin.theme_demo_hint": "Off by default. Visit ?theme=theme-directory to select an installed theme for this visitor. The selection persists while browsing; visit ?theme= to return to the published theme. Other visitors and the published theme are unaffected.",
-  "admin.invalid_theme_demo_setting": "Invalid theme demo setting."
+  "admin.invalid_theme_demo_setting": "Invalid theme demo setting.",
+  "admin.more_actions": "More actions",
+  "admin.withdraw_to_draft": "Withdraw to draft",
+  "js.withdraw_to_draft": "Withdraw to draft",
+  "js.withdraw_to_draft_confirmation": "This article will no longer be publicly visible. Withdraw it to a draft?",
+  "admin.store_loading_catalogue": "Checking the catalogue. You can keep browsing cached apps…",
+  "admin.store_checking_account": "Checking account status…",
+  "admin.store_checking_catalogue": "Checking the latest version…",
+  "admin.store_no_apps": "No apps available. Try refreshing the catalogue.",
+  "js.store_all_categories": "All categories",
+  "js.store_refresh_failed": "Could not refresh the catalogue. Please try again."
 }

@@ -17,11 +17,11 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * 分类管理
  * - 树形列表（depth 缩进 + 文章数）；同级上移/下移（归一化排序值）
  * - 创建时 sortOrder = 同父级最大 + 1；删除时子分类与文章自动置 NULL
- * - 防自引用双保险：前端禁用自身+后代（disabledMap），后端 BFS 校验
+ * - 防自引用双保险：前端禁用自身+后代，后端 BFS 校验
  */
 final class CategoriesController extends AdminController
 {
-    /** 列表：树 + 每分类文章数 + 防自引用 disabledMap（id → 自身及后代 id 集合） */
+    /** 列表：树 + 每分类文章数 */
     public function index(Request $request, Response $response): Response
     {
         $this->guardAdmin();
@@ -30,17 +30,9 @@ final class CategoriesController extends AdminController
         foreach (DB::fetchAll('SELECT category_id, COUNT(*) AS c FROM posts WHERE category_id IS NOT NULL AND deleted_at IS NULL GROUP BY category_id') as $row) {
             $counts[(int) $row['category_id']] = (int) $row['c'];
         }
-        // 编辑某分类时，其父级下拉需禁用"自身 + 全部后代"（后端 save 仍 BFS 双保险）
-        $allRows = DB::fetchAll('SELECT id, parent_id FROM categories');
-        $disabledMap = [];
-        foreach ($tree as $c) {
-            $disabledMap[(int) $c['id']] = array_keys(Categories::descendants($allRows, (int) $c['id']));
-        }
         $response->getBody()->write($this->render('categories', [
             'tree' => $tree,
             'counts' => $counts,
-            'flatForSelect' => Categories::tree(),
-            'disabledMap' => $disabledMap,
         ], t('admin.categories')));
         return $response;
     }

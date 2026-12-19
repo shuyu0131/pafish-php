@@ -533,6 +533,7 @@ input[type="radio"]:focus-visible {
 }
 
 .admin-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -566,16 +567,34 @@ input[type="radio"]:focus-visible {
 }
 
 .admin-nav-badge {
+  flex: none;
   margin-left: auto;
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 18px;
-  text-align: center;
+  white-space: nowrap;
+}
+
+/* Anchor the dot to the icon, independent of the label and count widths. */
+.admin-nav-badge::before {
+  content: "";
+  position: absolute;
+  left: 23px;
+  top: calc(50% - 11px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--card);
+  visibility: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-nav-item:not(:hover, :focus-visible) .admin-nav-badge {
+    visibility: hidden;
+  }
 }
 
 .admin-avatar-sm {
@@ -634,6 +653,7 @@ input[type="radio"]:focus-visible {
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--card) 94%, transparent);
   backdrop-filter: blur(12px);
+  gap: 12px;
 }
 .admin-topbar-start,
 .admin-topbar-actions,
@@ -643,9 +663,68 @@ input[type="radio"]:focus-visible {
   display: flex;
   align-items: center;
 }
-.admin-topbar-start { min-width: 0; gap: 12px; }
-.admin-topbar-actions { gap: 8px; flex: 0 0 auto; margin-left: auto; }
-.admin-topbar { gap: 12px; }
+.admin-topbar-start {
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.admin-topbar-center {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  margin: 0 20px;
+}
+.admin-topbar-search {
+  display: flex;
+  align-items: center;
+  flex: 0 1 360px;
+  min-width: 0;
+  position: relative;
+}
+.admin-topbar-search-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 36px 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  background: var(--bg-soft);
+  color: var(--fg);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.admin-topbar-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--card);
+}
+.admin-topbar-search-input::placeholder {
+  color: var(--muted);
+}
+.admin-topbar-search-submit {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.admin-topbar-search-submit:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.admin-topbar-actions {
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
 .admin-drawer-toggle { display: none; }
 .admin-topbar-front,
 .admin-topbar-exit {
@@ -676,6 +755,10 @@ input[type="radio"]:focus-visible {
   transition: background .15s ease;
 }
 .admin-topbar-account:hover { background: var(--accent-soft); }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-topbar-center { margin: 0; }
+  .admin-topbar-center + .admin-topbar-actions span { display: none; }
+}
 .admin-topbar-account span {
   max-width: 120px;
   overflow: hidden;
@@ -720,13 +803,26 @@ input[type="radio"]:focus-visible {
   padding: 0 14px;
   font-size: 12px;
 }
+/* 设置页页头的保存入口：状态文字贴在按钮左侧，空字符串时不占位。 */
+.admin-settings-head-save { gap: 8px; }
+.admin-settings-head-save [data-settings-status] {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warning, #b45309);
+}
+.admin-settings-head-save [data-settings-status]:empty { display: none; }
 
 .admin-h1 {
-  font-size: 24px;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: -0.02em;
-  color: var(--title);
+  color: var(--fg);
   margin: 0;
+}
+@media (max-width: 767px) {
+  .admin-h1 { font-size: 20px; }
 }
 
 .admin-page-sub {
@@ -1009,7 +1105,10 @@ input[type="radio"]:focus-visible {
     background: var(--card);
     border-bottom: 1px solid var(--border);
     backdrop-filter: none;
+    gap: 8px;
   }
+  .admin-topbar-center { margin: 0 6px; }
+  .admin-topbar-search-input { min-height: 32px; padding-left: 9px; }
   .admin-main { padding-top: 0; }
   .admin-drawer-toggle { display: inline-flex; }
   .admin-topbar-front { display: none; }
@@ -1025,6 +1124,9 @@ input[type="radio"]:focus-visible {
     height: 100dvh;
     min-height: 0;
     z-index: 50;
+    /* 刘海/圆角屏：抽屉内容避开物理安全区，否则第一项压在状态栏下。 */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     transform: translateX(-100%);
     transition: transform 0.25s ease;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
@@ -1032,6 +1134,26 @@ input[type="radio"]:focus-visible {
 
   .admin-body.admin-drawer-open .admin-sidebar {
     transform: none;
+  }
+
+  /* 抽屉是手指操作：菜单项从 33px（桌面紧凑档）抬到 44px 触控高度，
+     分组标题跟着加一点呼吸，避免和上一组挤在一起。 */
+  .admin-nav { padding-top: 8px; }
+  .admin-nav-item {
+    min-height: 44px;
+    padding: 12px 10px;
+  }
+  .admin-nav-group-toggle { padding-top: 14px; padding-bottom: 4px; }
+
+  /* 顶栏的抽屉开关与退出按钮同样按触控尺寸给足面积。 */
+  .admin-layout-toggle.admin-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .admin-topbar-exit {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 8px;
   }
 
   .admin-content {
@@ -1059,6 +1181,7 @@ input[type="radio"]:focus-visible {
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
 }
+
 .admin-table th,
 .admin-table td { box-sizing: border-box; }
 .admin-table thead th { vertical-align: middle; }
@@ -1316,7 +1439,10 @@ input[type="radio"]:focus-visible {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
 }
-.admin-editor-card-heading strong { color: var(--title); font-size: 14px; font-weight: 500; }
+.admin-editor-card-heading strong,
+.admin-editor-card-heading h3,
+.admin-advanced summary h3 { margin: 0; color: var(--title); font-size: 15px; font-weight: 500; }
+.admin-advanced summary h3 { font-size: inherit; }
 .admin-editor-card-heading span { color: var(--muted); font-size: 12px; }
 .admin-custom-fields-field { padding-top: 2px; }
 .admin-editor-extra { display: flex; flex-direction: column; gap: 22px; margin-top: 18px; padding: 18px; }
@@ -1329,7 +1455,6 @@ input[type="radio"]:focus-visible {
 /* 页内编辑工作区：标题、正文和摘要共用一个书写面。 */
 .admin-editor-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .admin-editor-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; min-width: 0; }
-.admin-editor-heading .admin-h1 { font-size: 24px; font-weight: 400; }
 .admin-editor-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .admin-editor-mobile-actions[hidden] { display: none; }
 .admin-editor-header .admin-autosave { text-align: left; }
@@ -1350,7 +1475,7 @@ input[type="radio"]:focus-visible {
 .admin-editor-workspace .admin-editor-side > * { order: initial; }
 .admin-editor-advanced-card > .admin-advanced:first-child { border-top: 0; padding-top: 0; }
 .admin-editor-advanced-card > .admin-advanced + .admin-advanced { margin-top: 16px; }
-.admin-editor-cover-card .admin-card-title { font-weight: 500; font-size: 14px; }
+.admin-editor-cover-card .admin-card-title { margin: 0 0 12px; font-weight: 500; font-size: 15px; }
 .admin-cover-picker { display: grid; place-items: center; width: 100%; min-height: 136px; padding: 0; border: 1px dashed var(--input-border, var(--border)); border-radius: 6px; background: var(--bg-soft); color: var(--muted); cursor: pointer; overflow: hidden; }
 .admin-cover-picker:hover { border-color: var(--accent); color: var(--fg); }
 .admin-cover-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -1361,7 +1486,29 @@ input[type="radio"]:focus-visible {
 .admin-cover-picker [hidden] { display: none; }
 .admin-cover-actions { display: flex; align-items: start; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .admin-cover-address { flex: 1; min-width: 0; }
-.admin-cover-address summary { color: var(--muted); font-size: 12px; cursor: pointer; padding: 6px 0; }
+.admin-cover-address summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-cover-address summary::-webkit-details-marker { display: none; }
+.admin-cover-address summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.admin-cover-address[open] summary::before { transform: rotate(45deg); }
 .admin-cover-address .input { margin-top: 6px; font-size: 12px; }
 .admin-cover-actions .btn { padding: 5px 0; font-size: 12px; }
 @media (max-width: 767px) {
@@ -1654,6 +1801,7 @@ input[type="radio"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   font-size: 13px;
   font-weight: 500;
   color: var(--title);
@@ -1964,6 +2112,15 @@ input[type="radio"]:focus-visible {
   outline-offset: -2px;
 }
 
+/* 弹窗的触控尺寸与留白从 640 提到 900：平板也是手指操作，
+   641px 以上原本会掉回 32px 按钮。 */
+@media (max-width: 900px) {
+  .admin-modal-actions .btn { min-height: 40px; padding: 8px 16px; }
+  .admin-modal-head .admin-icon-btn { min-width: 40px; min-height: 40px; }
+  .admin-modal-head { padding: 10px 14px; }
+  .admin-modal-body { padding: 14px; }
+}
+
 @media (max-width: 640px) {
   .admin-modal-backdrop { align-items: center; padding: 16px; }
   .admin-modal {
@@ -1972,8 +2129,6 @@ input[type="radio"]:focus-visible {
     max-height: min(88dvh, 720px);
     border-radius: 14px;
   }
-  .admin-modal-head { padding: 12px 14px; }
-  .admin-modal-body { padding: 14px; }
   .admin-modal-tab { padding-inline: 8px; font-size: 13px; }
   .admin-lib-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 }
@@ -2300,7 +2455,9 @@ input[type="radio"]:focus-visible {
 .admin-row-ops {
   display: flex;
   align-items: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 4px;
+  row-gap: 6px;
 }
 
 .admin-inline-form {
@@ -2794,7 +2951,7 @@ a.admin-pg-btn:hover {
   font-weight: 600;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 900px) {
   .admin-pagination { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 3px; scrollbar-width: none; }
   .admin-pagination::-webkit-scrollbar { display: none; }
   .admin-pagination-total { margin-right: 4px; flex: 0 0 auto; }
@@ -3219,7 +3376,6 @@ a.admin-pg-btn:hover {
 /* ---------- 系统设置分组 ---------- */
 .admin-system-settings-page { gap: 20px; }
 .admin-system-settings-page > .admin-page-head { margin-bottom: 0; }
-.admin-system-settings-page > .admin-page-head .admin-h1 { font-size: 24px; font-weight: 400; }
 .admin-settings-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -3267,7 +3423,7 @@ a.admin-pg-btn:hover {
 .admin-settings-save > .btn { margin-left: auto; }
 .admin-settings-save #settingsError { flex-basis: 100%; }
 .admin-settings-msg.is-error { color: var(--danger); }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .admin-settings-tabs { gap: 4px; }
   .admin-settings-tabs a { padding: 9px 12px; }
   .admin-system-settings-form .admin-form-card { padding: 20px 16px; }
@@ -3278,7 +3434,6 @@ a.admin-pg-btn:hover {
 /* ---------- 管理员工作台 ---------- */
 .admin-dashboard { gap: 20px; }
 .admin-dashboard > .admin-page-head { margin-bottom: 0; }
-.admin-dashboard > .admin-page-head .admin-h1 { font-size: 24px; font-weight: 400; }
 .admin-dashboard-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
 .admin-dashboard .card { border-color: color-mix(in srgb, var(--fg) 12%, var(--card)); box-shadow: none; }
 .admin-overview-card { padding: 18px 22px; }
@@ -4152,6 +4307,15 @@ a.admin-overview-card:hover { border-color: var(--muted); }
 .admin-sf-rep-del:hover {
   color: var(--danger) !important;
   border-color: var(--danger) !important;
+}
+/* 行折叠按钮：只改自己的外观，不动行头其余按钮 */
+.admin-sf-rep-head button.admin-sf-rep-fold {
+  min-width: 28px;
+  padding: 2px 6px;
+  border-color: transparent;
+}
+.admin-sf-rep-row.is-collapsed .admin-sf-rep-body {
+  display: none;
 }
 .admin-sf-rep-body {
   display: grid;
@@ -5575,15 +5739,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   }
 }
 
-/* 文章管理筛选行 */
-.admin-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
 .admin-list-toolbar {
   display: flex;
   align-items: center;
@@ -5601,12 +5756,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   flex: 1 1 auto;
   min-width: 0;
   margin-bottom: 0;
-}
-.admin-list-toolbar .admin-filter-bar {
-  flex: 0 1 auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 .admin-list-search {
   display: flex;
@@ -5649,12 +5798,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   box-shadow: var(--focus-ring);
 }
 .admin-list-filter-form .btn { flex: 0 0 auto; }
-.admin-filter-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .admin-filter-select {
   width: auto;
   min-width: 120px;
@@ -5672,24 +5815,13 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   padding: 0.4rem 0.75rem;
   font-size: 0.875rem;
 }
-.admin-posts-filter-bar {
-  margin-top: 18px;
-  margin-bottom: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.admin-posts-filter-bar + .admin-batch-bar {
-  margin-top: 0;
-  border-top: 0;
-  padding-top: 8px;
-}
 
 .admin-list-toolbar + .admin-table-wrap {
   margin-top: 0;
 }
 
 /* 移动端优化 */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .admin-list-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -5697,12 +5829,15 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
     margin-bottom: 12px;
     padding-bottom: 8px;
   }
-  /* 页面头部 */
+  /* 页面头部：纵向排，但按钮保持自身宽度。
+     分类/标签/导航/友链的主按钮是 .admin-page-head 的直接子元素（不在 .admin-head-actions 里），
+     align-items: stretch 会把它们拉满整宽（390px 下 358px），看起来像一条横幅而不是按钮。 */
   .admin-page-head {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
     gap: 12px;
   }
+  .admin-page-head > .btn { flex: 0 0 auto; }
   .admin-head-actions {
     width: 100%;
     display: flex;
@@ -5725,50 +5860,10 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   .admin-tabs::-webkit-scrollbar { display: none; }
   .admin-tabs .admin-tab { flex-shrink: 0; }
 
-  /* 筛选栏优化 */
-  .admin-filter-bar {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-  .admin-filter-bar::-webkit-scrollbar { display: none; }
-  .admin-filter-group {
-    width: max-content;
-    flex: 0 0 auto;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
   .admin-filter-select, .admin-search { flex: 0 0 auto; width: auto; }
   .admin-filter-select { min-width: 132px; max-width: 180px; }
-  .admin-filter-bar .admin-control { width: auto; flex: 0 0 auto; }
-  .admin-filter-bar .admin-control-trigger { min-width: 132px; width: auto; }
   .admin-search { width: 250px; }
   .admin-search .input { width: 204px; }
-
-  .admin-posts-filter-bar {
-    align-items: center;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-  .admin-posts-filter-bar::-webkit-scrollbar { display: none; }
-  .admin-posts-filter-bar .admin-filter-group {
-    width: max-content;
-    align-items: center;
-    flex-direction: row;
-    flex-wrap: nowrap;
-  }
-  .admin-posts-filter-bar .admin-filter-select,
-  .admin-posts-filter-bar .admin-control { width: 140px; min-width: 140px; }
-  .admin-posts-filter-bar .admin-search { width: 250px; }
-  .admin-posts-filter-bar .admin-search .input { width: 204px; }
 
   /* 批量操作栏 */
   .admin-batch-bar {
@@ -5806,7 +5901,7 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 /* 后台 Markdown 渲染（系统更新变更说明等） */
 
 /* 移动端触控目标与批量操作栏（表格保持横向滚动，不卡片化）*/
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .admin-row-ops { gap: 8px; }
   .admin-icon-btn {
     min-width: 36px;
@@ -5956,14 +6051,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 /* 页面头部间距 */
 .admin-page-head {
   margin-bottom: 24px;
-}
-
-.admin-h1 {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--title);
-  margin: 0;
-  line-height: 1.3;
 }
 
 /* 卡片内边距统一 */
@@ -6346,8 +6433,8 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-table td:not(.admin-col-ops) { overflow-wrap: anywhere; }
 .admin-table td.admin-col-ops .admin-row-ops,
 .admin-table td:last-child .admin-row-ops {
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  white-space: normal;
 }
 @media (max-width: 767px) {
   .admin-store-page .admin-theme-ops .btn { white-space: nowrap; }
@@ -6558,7 +6645,8 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-tabs { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; gap: 4px; }
 .admin-tabs .admin-tab { border-radius: 0; margin-bottom: -1px; padding: 9px 14px; }
 .admin-tabs .admin-tab.is-active,
-.admin-tabs .admin-tab[aria-selected="true"] { border-color: transparent transparent var(--accent); border-bottom-width: 2px; box-shadow: none; background: transparent; }
+.admin-tabs .admin-tab[aria-selected="true"],
+.admin-tabs .admin-tab[aria-current="page"] { border-color: transparent transparent var(--accent); border-bottom-width: 2px; box-shadow: none; background: transparent; }
 .admin-table-wrap { border-radius: 8px; box-shadow: none; }
 .admin-table thead th { background: #fafafa; font-weight: 500; }
 .dark .admin-table thead th { background: #202020; }
@@ -6638,7 +6726,7 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   flex: 0 0 auto;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .admin-row-ops {
     gap: 4px;
   }
@@ -6708,9 +6796,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 22px;
-  font-weight: 400;
-  color: var(--fg);
 }
 .admin-theme-settings .admin-h1 .badge {
   background: var(--accent-soft);
@@ -7089,15 +7174,8 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   .admin-icon-picker-search { max-width: none; flex-basis: 100%; }
 }
 
-/* Posts filters now share the toolbar row with status tabs; remove the former
-   standalone filter-row divider and give tablet widths a dedicated stacked layout. */
-.admin-list-toolbar .admin-posts-filter-bar {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .admin-list-toolbar .admin-tabs { margin-bottom: 0; }
-@media (min-width: 769px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .admin-list-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -7110,12 +7188,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
     scrollbar-width: none;
   }
   .admin-list-toolbar .admin-tabs::-webkit-scrollbar { display: none; }
-  .admin-list-toolbar .admin-posts-filter-bar { width: 100%; }
-  .admin-list-toolbar .admin-filter-group {
-    width: 100%;
-    min-width: 0;
-    flex-wrap: nowrap;
-  }
   .admin-list-toolbar .admin-filter-select {
     flex: 0 1 120px;
     min-width: 108px;
@@ -7134,15 +7206,22 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
     flex: 1 1 220px;
     max-width: none;
   }
+  /* 平板段内容区只剩 ~480px：下拉按内容给上限，别让长选项把整行撑到 236px。 */
+  .admin-list-filter-form .admin-control { flex: 0 1 auto; max-width: 168px; min-width: 0; }
+  .admin-list-filter-form .admin-control-trigger { min-width: 0; max-width: 168px; }
+  .admin-list-filter-form .btn { flex: 0 0 auto; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .admin-list-toolbar .admin-tabs { margin-bottom: 0; }
-  .admin-list-toolbar .admin-posts-filter-bar { width: 100%; }
   .admin-list-filter-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  /* 平板竖屏 768px 落在这个断点里，但内容区只剩 ~480px（侧栏占 256px），
+     两列各 236px 仍偏宽；窄到手机才回到单列。 */
+  .admin-list-filter-form .admin-control,
+  .admin-list-filter-form .admin-control-trigger { max-width: 168px; min-width: 0; }
   .admin-list-filter-form input[type="search"] {
     grid-column: 1 / -1;
     width: 100%;
@@ -7151,17 +7230,25 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   }
   .admin-list-filter-form select,
   .admin-list-filter-form .input { width: 100%; min-width: 0; }
-  .admin-list-filter-form .btn { min-width: 0; }
+  /* 网格里按钮默认会被拉伸填满整格（175px），看起来像一条横幅。
+     下拉框填满格子是对的，按钮保持自身宽度。 */
+  .admin-list-filter-form .btn { min-width: 0; justify-self: start; }
+}
+/* 平板段（769–1023px）内容区只剩 ~480px，筛选栏仍是一行 flex：
+   下拉按内容给上限，别让长选项把整行撑到 236px。 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-list-filter-form .admin-control { flex: 0 1 auto; max-width: 168px; min-width: 0; }
+  .admin-list-filter-form .admin-control-trigger { min-width: 0; max-width: 168px; }
+  .admin-list-filter-form .btn { flex: 0 0 auto; }
 }
 
 /* 列表保持完整列；容器不足时横向滚动，给标题与用户身份保留可读宽度。 */
-.admin-list-page .admin-h1 { font-size: 24px; font-weight: 400; }
 .admin-list-page .admin-table thead th { font-weight: 400; }
 .dark .admin-list-page .admin-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--card) 88%, var(--fg) 12%); }
 .dark .admin-list-page .admin-table tbody tr:hover { background: var(--accent-soft); }
 .admin-list-page .admin-table th,
 .admin-list-page .admin-table td { padding: 12px; }
-.admin-list-page .admin-table .admin-col-ops { width: 144px; }
+.admin-list-page .admin-table .admin-col-ops { width: 170px; }
 .admin-list-page .admin-table tbody td.admin-post-title-cell { min-width: 0; }
 .admin-list-page .admin-table.admin-posts-table,
 .admin-list-page .admin-table.admin-pages-table,
@@ -7177,6 +7264,22 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-list-page .admin-table-filter-link { text-decoration: none; }
 .admin-list-page .admin-table-filter-link:hover { text-decoration: underline; }
 .admin-posts-table .admin-post-category { width: 100px; }
+
+.admin-engagement-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.admin-engagement-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.admin-engagement-item svg { flex: 0 0 auto; color: var(--muted); }
 .admin-posts-table .admin-post-author { width: 88px; }
 .admin-posts-table .admin-post-count { width: 58px; }
 .admin-posts-table .admin-post-engagement { width: 82px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -7199,7 +7302,6 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-users-list .admin-user-filter-form input[type="search"] { flex: 0 1 280px; }
 .admin-users-list .admin-user-filter-form { justify-content: flex-start; }
 .admin-user-edit-page { gap: 16px; }
-.admin-user-edit-page .admin-h1, .admin-detail-page .admin-h1 { font-size: 24px; font-weight: 400; }
 .admin-user-edit-page .admin-page-head, .admin-detail-page .admin-page-head { margin-bottom: 8px; }
 .admin-user-edit-grid { grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; }
 .admin-user-profile-panel { border: 1px solid var(--border); border-radius: 8px; padding: 22px; background: var(--card); }
@@ -7214,7 +7316,30 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-user-edit-page .admin-user-bio-field, .admin-user-password-section { grid-column: 1 / -1; }
 .admin-user-edit-page .admin-user-description { width: 100%; min-height: 80px; }
 .admin-user-password-section { border-top: 1px solid var(--border); padding-top: 14px; }
-.admin-user-edit-page summary { cursor: pointer; font-size: 14px; color: var(--fg); }
+/* 折叠标题统一：去掉浏览器默认三角（各浏览器尺寸/位置都不同），
+   改用与 .admin-advanced 一致的自绘 chevron，并给足触控高度。 */
+.admin-user-edit-page summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--fg);
+  list-style: none;
+}
+.admin-user-edit-page summary::-webkit-details-marker { display: none; }
+.admin-user-edit-page summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.admin-user-edit-page details[open] > summary::before { transform: rotate(45deg); }
 .admin-user-password-section[open] .admin-form-grid { margin-top: 12px; }
 .admin-user-edit-page .admin-form-actions { justify-content: flex-start; padding-top: 8px; margin-top: 0; }
 .admin-user-edit-side { display: flex; gap: 20px; }
@@ -7464,6 +7589,9 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
   .admin-list-page .admin-table.admin-posts-table { min-width: 650px; }
   .admin-list-page .admin-table.admin-pages-table { min-width: 440px; }
   .admin-list-page .admin-table.admin-user-table { min-width: 560px; }
+  /* 收掉状态列后剩下的名称/地址/操作三列不需要 780px。 */
+  .admin-detail-page .admin-order-table.admin-table { min-width: 560px; }
+  .admin-detail-page .admin-order-table .admin-col-ops { width: 168px; }
   .admin-comment-mobile-meta > a { flex-basis: 100%; }
   .admin-list-page .admin-table th,
   .admin-list-page .admin-table td { padding: 10px; }
@@ -7511,6 +7639,12 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: .58; }
 .admin-extension-data-page td small { margin-top: 4px; }
 .admin-extension-data-page .admin-extension-data-number { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .admin-extension-data-page > .admin-muted { margin: 0; font-size: 12px; line-height: 1.7; }
+/* 窄屏收掉状态/行数/占用/卸载处理后只剩表名与所属扩展两列。
+   放在桌面规则之后：同特异性下靠后者赢。 */
+@media (max-width: 959px) {
+  .admin-extension-data-page .admin-table.admin-table { min-width: 520px; table-layout: fixed; }
+  .admin-extension-data-page .admin-table code { white-space: normal; overflow-wrap: anywhere; }
+}
 
 .admin-account-list { list-style: none; padding: 0; margin: 0; }
 .admin-account-list > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 24px; padding: 16px 0; border-top: 1px solid var(--border); font-size: 14px; }
@@ -7840,7 +7974,6 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
 .admin-session-notice > a { flex: 0 0 auto; }
 .admin-sidebar { height: 100dvh; }
 .admin-nav { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-.admin-nav-badge { flex-shrink: 0; }
 
 @media (min-width: 768px) {
   .admin-sidebar-collapsed .admin-sidebar { width: 64px; }
@@ -7849,7 +7982,6 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
   .admin-sidebar-collapsed .admin-nav-group-toggle,
   .admin-sidebar-collapsed .admin-nav-item > span:not(.admin-nav-badge) { display: none; }
   .admin-sidebar-collapsed .admin-nav-item {
-    position: relative;
     justify-content: center;
     min-height: 36px;
     padding: 7px 0;
@@ -7857,16 +7989,14 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
   .admin-sidebar-collapsed .admin-nav-group { margin-top: 8px; }
   .admin-sidebar-collapsed .admin-nav-badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 8px;
-    min-width: 8px;
-    height: 8px;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--card);
-    font-size: 0;
-    line-height: 0;
+    inset: 0;
+    visibility: hidden;
+  }
+  .admin-sidebar-collapsed .admin-nav-badge::before {
+    top: 5px;
+    left: auto;
+    right: 9px;
+    box-shadow: none;
   }
 }
 
@@ -7896,114 +8026,32 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
 }
 .admin-editor-more-menu .btn { width: 100%; }
 
-/* Phone lists keep the item and its actions together. Wide data tables on
-   desktop retain their existing layout; secondary metadata already has a
-   compact representation within the primary cell. */
-.admin-plugin-mobile-meta { display: none; }
+/* 媒体库「更多」：低频维护动作（重建引用）收在这里，不占主操作行。 */
+.admin-media-maintenance { position: relative; }
+.admin-media-maintenance > summary { list-style: none; cursor: pointer; }
+.admin-media-maintenance > summary::-webkit-details-marker { display: none; }
+/* position:absolute 的菜单不会被 details 的默认折叠隐藏，必须显式开关。 */
+.admin-media-maintenance-menu { display: none; }
+.admin-media-maintenance[open] .admin-media-maintenance-menu {
+  display: block;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 180px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.admin-media-maintenance-menu .btn { width: 100%; justify-content: flex-start; }
+
 @media (max-width: 767px) {
-  .admin-content .admin-table-wrap .admin-table.admin-mobile-table {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .admin-content .admin-table-wrap .admin-mobile-table thead { display: none; }
-  .admin-content .admin-table-wrap .admin-mobile-table tbody { display: block; width: 100%; }
-  .admin-content .admin-table-wrap .admin-mobile-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 14px 12px;
-    margin: 0;
-    border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-  }
-  .admin-content .admin-table-wrap .admin-mobile-table tbody tr:first-child { border-top: 0; }
-  .admin-content .admin-table-wrap .admin-mobile-table tbody td {
-    display: block;
-    width: auto;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0;
-    border: 0;
-    text-align: left !important;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-  .admin-content .admin-table-wrap .admin-mobile-table tbody td.admin-table-secondary,
-  .admin-content .admin-table-wrap .admin-posts-table.admin-mobile-table tbody td.admin-post-count,
-  .admin-content .admin-table-wrap .admin-posts-table.admin-mobile-table tbody td.admin-post-engagement,
-  .admin-content .admin-table-wrap .admin-plugins-table.admin-mobile-table .admin-plugin-secondary { display: none; }
-  .admin-content .admin-table-wrap .admin-mobile-table .admin-col-ops {
-    grid-column: 1 / -1;
-    width: auto;
-    margin-top: 4px;
-  }
-  .admin-content .admin-table-wrap .admin-mobile-table :is(.admin-row-ops, .admin-list-ops, .admin-user-ops) {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    white-space: normal;
-  }
-  .admin-mobile-table .admin-col-ops .admin-icon-btn[title] {
-    width: auto;
-    min-height: 40px;
-    gap: 5px;
-    padding: 6px 9px;
-    font: inherit;
-    font-size: 12px;
-  }
-  .admin-mobile-table .admin-col-ops .admin-icon-btn[title]::after { content: attr(title); }
-  .admin-mobile-table .admin-col-ops .btn { min-height: 40px; }
-  .admin-mobile-table .admin-post-title-line { flex-wrap: wrap; }
-  .admin-mobile-table .admin-post-title { min-width: 0; white-space: normal; line-height: 1.6; }
-  .admin-mobile-table .admin-post-title-text { white-space: normal; overflow-wrap: anywhere; }
   .admin-table-mobile-stats { flex-basis: 100%; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) thead { display: block; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) thead tr {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 6px;
-    padding: 10px 12px;
-  }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) thead th { display: none; padding: 0; border: 0; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) thead th:nth-child(-n+2) { display: block; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) tbody tr {
-    grid-template-columns: 28px minmax(0, 1fr);
-    column-gap: 6px;
-  }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) tbody td:first-child { grid-column: 1; grid-row: 1; padding-top: 3px; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) tbody td:nth-child(2) { grid-column: 2; grid-row: 1; }
-  .admin-content .admin-table-wrap :is(.admin-posts-table.admin-mobile-table, .admin-user-table) tbody .admin-col-ops,
-  .admin-content .admin-table-wrap .admin-user-table tbody .admin-user-content-col { grid-column: 2; }
-  .admin-content .admin-table-wrap .admin-mobile-table td[colspan] { grid-column: 1 / -1; }
-  .admin-content .admin-table-wrap .admin-plugins-table.admin-mobile-table .admin-plugin-status-col { width: auto; }
-  .admin-content .admin-table-wrap .admin-plugins-table.admin-mobile-table .admin-plugin-title { flex-wrap: wrap; }
-  .admin-content .admin-table-wrap .admin-plugins-table.admin-mobile-table .admin-plugin-name { white-space: normal; }
-  .admin-content .admin-table-wrap .admin-plugins-table.admin-mobile-table .admin-plugin-meta { white-space: normal; }
-  .admin-plugin-mobile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; color: var(--muted); font-size: 12px; }
   .admin-content .admin-table-wrap .admin-categories-table .admin-cat-name { flex-wrap: wrap; }
   .admin-content .admin-table-wrap .admin-categories-table .admin-cat-name-text { white-space: normal; }
   .admin-content .admin-table-wrap .admin-order-table td .admin-muted { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-
-  .admin-posts-list .admin-posts-filter-bar,
-  .admin-posts-list .admin-posts-filter-bar .admin-filter-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    min-width: 0;
-    gap: 8px;
-    overflow: visible;
-  }
-  .admin-posts-list .admin-posts-filter-bar .admin-filter-group { grid-column: 1 / -1; }
-  .admin-posts-list .admin-posts-filter-bar .admin-search { grid-column: 1 / -1; width: 100%; min-width: 0; }
-  .admin-posts-list .admin-posts-filter-bar .admin-search .input { flex: 1; width: 100%; min-width: 0; }
-  .admin-posts-list .admin-posts-filter-bar .admin-control,
-  .admin-posts-list .admin-posts-filter-bar .admin-filter-select { width: 100%; min-width: 0; max-width: 100%; }
 
   .admin-posts-list .admin-batch-bar {
     display: grid;
@@ -8028,22 +8076,17 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
 .admin-content:has(> .admin-reference-list){max-width:1320px;padding:26px 32px 40px}
 .admin-content > .admin-reference-list{gap:14px}
 .admin-content .admin-reference-list .admin-page-head{margin:0;min-height:44px;align-items:center}
-.admin-content .admin-reference-list .admin-h1{font-size:22px;font-weight:500}
 .admin-content .admin-reference-list .admin-page-sub{margin-top:5px;font-size:12px}
 .admin-content .admin-reference-list .admin-head-actions{gap:8px}
 .admin-content .admin-reference-list .btn{border-radius:5px;min-height:32px;padding:5px 12px;font-size:13px}
 .admin-content .admin-reference-list .admin-head-actions .btn-outline{color:var(--fg);background:transparent}
 .admin-content .admin-reference-list .admin-list-toolbar{display:flex;align-items:center;gap:12px;padding:0 0 12px;border-bottom:1px solid var(--border)}
 .admin-content .admin-reference-list .admin-list-toolbar .admin-status-tabs{width:100%;flex:1 0 100%;margin:0}
-.admin-content .admin-reference-list .admin-posts-filter-bar{flex:1 0 100%;margin:0;padding:0}
-.admin-content .admin-reference-list .admin-filter-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%}
 .admin-content .admin-reference-list .admin-search{margin-left:auto;gap:6px}
 .admin-content .admin-reference-list .admin-filter-select,.admin-content .admin-reference-list select.input{min-width:126px;width:auto;height:32px;padding:4px 28px 4px 10px;border-radius:5px;font-size:13px}
 .admin-content .admin-reference-list .admin-search .input{width:240px;min-width:0;height:32px;font-size:13px;border-radius:5px}
 .admin-content .admin-reference-list .admin-status-tabs{gap:0;border-bottom:1px solid var(--border);overflow:visible;flex-wrap:wrap}
 .admin-content .admin-reference-list .admin-tab{padding:8px 12px;min-height:34px;font-size:13px}
-.admin-content .admin-reference-list .admin-resource-toolbar{gap:12px;margin:0}
-.admin-content .admin-reference-list .admin-resource-search{height:32px;font-size:13px;border-radius:5px}
 .admin-content .admin-reference-list .admin-table-wrap{border:1px solid #e6e9ed;border-radius:6px;box-shadow:none}
 .admin-content .admin-reference-list .admin-table-wrap .admin-table{table-layout:fixed;width:100%;font-size:13px;border-spacing:0;min-width:0}
 .admin-content .admin-reference-list .admin-table th{padding:10px 12px;font-weight:500;color:#596475;background:#f6f7f9;font-size:12px}
@@ -8069,28 +8112,32 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
  .admin-content:has(> .admin-reference-list){padding:18px 12px 70px}
  .admin-content .admin-reference-list.admin-stack{gap:12px}
  .admin-content .admin-reference-list .admin-page-head{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
- .admin-content .admin-reference-list .admin-h1{font-size:20px}
  .admin-content .admin-reference-list .admin-head-actions{width:auto;flex-wrap:wrap;gap:7px}
  .admin-content .admin-reference-list .admin-head-actions .btn{flex:none}
  .admin-content .admin-reference-list .admin-list-toolbar{display:block;padding-bottom:10px}
  .admin-content .admin-reference-list .admin-status-tabs{display:flex;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;width:100%;scrollbar-width:none;margin:0 0 10px}
  .admin-content .admin-reference-list .admin-status-tabs .admin-tab{flex:0 0 auto;white-space:nowrap}
- .admin-content .admin-reference-list .admin-filter-group{display:flex;flex-wrap:wrap;gap:8px}
  .admin-content .admin-reference-list .admin-filter-select{display:block;flex:1 1 130px;min-width:0;width:auto}
  .admin-content .admin-reference-list .admin-search{display:flex;width:100%;margin:0}
  .admin-content .admin-reference-list .admin-search .input{width:100%;min-width:0;flex:1}
  .admin-content .admin-reference-list .admin-table-wrap{overflow-x:auto;overflow-y:hidden;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-inline:contain}
- .admin-content .admin-reference-list .admin-table-wrap .admin-table{display:table!important;width:100%;table-layout:fixed;min-width:1040px!important;font-size:13px}
- .admin-content .admin-reference-list .admin-table thead{display:table-header-group!important}
- .admin-content .admin-reference-list .admin-table tbody{display:table-row-group!important}
- .admin-content .admin-reference-list .admin-table thead tr,.admin-content .admin-reference-list .admin-table tbody tr{display:table-row!important;padding:0;gap:0}
- .admin-content .admin-reference-list .admin-table thead th,.admin-content .admin-reference-list .admin-table tbody td{display:table-cell!important;padding:10px 12px;vertical-align:middle;white-space:nowrap}
+ /* 窄屏回到 1.3.2 的做法：表格横滑 + 收掉次要列 + 主单元格下显示元信息行。
+    这里的 !important 只用来抵消 7537 行的 display:none（窄屏收列），
+    不再把次要列强行恢复成 table-cell —— 那正是文章表在 390px 下撑到 1040px 的原因。 */
+ .admin-content .admin-reference-list .admin-table-wrap .admin-table{display:table;width:100%;table-layout:fixed;min-width:650px;font-size:13px}
+ .admin-content .admin-reference-list .admin-table thead{display:table-header-group}
+ .admin-content .admin-reference-list .admin-table tbody{display:table-row-group}
+ .admin-content .admin-reference-list .admin-table thead tr,.admin-content .admin-reference-list .admin-table tbody tr{display:table-row;padding:0;gap:0}
+ .admin-content .admin-reference-list .admin-table thead th,
+ .admin-content .admin-reference-list .admin-table tbody td{display:table-cell;padding:10px 12px;vertical-align:middle}
+ .admin-content .admin-reference-list .admin-table thead th.admin-table-secondary,
+ .admin-content .admin-reference-list .admin-table tbody td.admin-table-secondary{display:none}
  .admin-content .admin-reference-list .admin-table .admin-col-check{width:42px}
- .admin-content .admin-reference-list .admin-posts-table .admin-col-ops{width:140px}
- .admin-content .admin-reference-list .admin-table .admin-table-mobile-meta{display:none!important}
+ .admin-content .admin-reference-list .admin-posts-table .admin-col-ops{width:132px}
+ .admin-content .admin-reference-list .admin-table .admin-table-mobile-meta{display:flex}
  .admin-content .admin-reference-list .admin-post-title-line{display:flex;flex-wrap:nowrap;align-items:center;min-width:0}
  .admin-content .admin-reference-list .admin-post-title{display:block;flex:1 1 0;min-width:0}
- .admin-content .admin-reference-list .admin-post-title-text{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .admin-content .admin-reference-list .admin-post-title-text{display:block;white-space:normal;overflow-wrap:anywhere}
  .admin-content .admin-reference-list .admin-post-category{width:100px}
  .admin-content .admin-reference-list .admin-post-author{width:72px}
  .admin-content .admin-reference-list .admin-post-count{width:54px}
@@ -8098,204 +8145,37 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
  .admin-content .admin-reference-list .admin-table .admin-list-date{width:100px}
  .admin-content .admin-reference-list .admin-row-ops{display:flex;flex-wrap:nowrap;gap:8px;white-space:nowrap}
  .admin-content .admin-reference-list .admin-list-action{min-height:32px;font-size:12px;white-space:nowrap}
- .admin-content .admin-reference-list .admin-resource-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
- .admin-content .admin-reference-list .admin-resource-toolbar .admin-status-tabs{margin-bottom:0}
- .admin-content .admin-reference-list .admin-resource-search{width:100%;max-width:none}
 }
 
 .admin-content .admin-reference-list .admin-row-ops :is(.admin-list-action, .btn):hover { text-decoration: underline; }
 .admin-content .admin-reference-list .admin-posts-table:has(.admin-review-return, [action$="/purge"]) .admin-col-ops { width: 220px; }
 .admin-content .admin-reference-list .admin-table tbody tr[hidden] { display: none !important; }
 
-@media (min-width: 768px) and (max-width: 1199px) {
-  .admin-content .admin-reference-list .admin-table-wrap .admin-posts-table { min-width: 1040px; }
+/* 平板段内容区只有 480–879px（侧栏占 256px），1040px 的表比手机还难用。
+   沿用窄屏那套：收次要列、主单元格下显示元信息行，宽度按可见列给。 */
+@media (min-width: 768px) and (max-width: 959px) {
+  .admin-content .admin-reference-list .admin-table-wrap .admin-posts-table { min-width: 650px; }
+  .admin-content .admin-reference-list .admin-table th.admin-table-secondary,
+  .admin-content .admin-reference-list .admin-table td.admin-table-secondary { display: none; }
+  .admin-content .admin-reference-list .admin-table .admin-table-mobile-meta { display: flex; }
 }
-@media (max-width: 767px) {
-  .admin-content .admin-reference-list .admin-posts-filter-bar .admin-filter-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin-content .admin-reference-list .admin-posts-filter-bar .admin-search { grid-column: 1 / -1; }
+@media (min-width: 960px) and (max-width: 1199px) {
+  .admin-content .admin-reference-list .admin-table-wrap .admin-posts-table { min-width: 900px; }
 }
 
 /* Hide the tracks on horizontal UI strips while retaining native touch,
    trackpad and keyboard scrolling. Vertical content scrollbars stay native. */
 .admin-body :is(.admin-table-wrap, .admin-media-table-wrap, .admin-comment-table-wrap,
-  .admin-user-table-wrap, .admin-tabs, .admin-status-tabs, .admin-filter-bar,
+  .admin-user-table-wrap, .admin-tabs, .admin-status-tabs,
   .admin-pagination, .admin-batch-bar, .admin-user-batch-bar, .admin-sf-tabs,
   .admin-store-page .admin-theme-ops, .admin-icon-picker-tabs, .admin-submission-filters) {
   scrollbar-width: none;
 }
 .admin-body :is(.admin-table-wrap, .admin-media-table-wrap, .admin-comment-table-wrap,
-  .admin-user-table-wrap, .admin-tabs, .admin-status-tabs, .admin-filter-bar,
+  .admin-user-table-wrap, .admin-tabs, .admin-status-tabs,
   .admin-pagination, .admin-batch-bar, .admin-user-batch-bar, .admin-sf-tabs,
   .admin-store-page .admin-theme-ops, .admin-icon-picker-tabs, .admin-submission-filters)::-webkit-scrollbar {
   height: 0;
-}
-
-/* Plugin management: a quiet identity label and a consistent information row. */
-.admin-content .admin-plugin-page.admin-reference-list .admin-resource-toolbar {
-  gap: 24px;
-  border-bottom: 1px solid var(--input-border);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-status-tabs {
-  align-self: stretch;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-tab { min-height: 42px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-resource-search {
-  flex: 0 1 280px;
-  width: 280px;
-  height: 34px;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-data-link {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-table-wrap {
-  border-color: var(--input-border);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table th {
-  padding: 11px 16px;
-  background: var(--bg-soft);
-  color: var(--muted);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table td {
-  padding: 14px 16px;
-  border-color: var(--input-border);
-  color: var(--fg);
-  font-size: 13px;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table tbody tr {
-  background: var(--card);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table tbody tr:hover {
-  background: var(--surface-2);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table .admin-plugin-status-col { width: 96px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table th:nth-child(3) { width: 112px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table th:nth-child(4) { width: 154px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table .admin-col-ops { width: 200px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-cell { display: block; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-info { display: block; min-width: 0; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 8px;
-  min-width: 0;
-  margin: 0 0 5px;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-name {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 22px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.admin-content .admin-plugin-page.admin-reference-list a.admin-plugin-name:hover { color: var(--accent); }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-builtin {
-  flex: 0 0 auto;
-  padding: 0 5px;
-  border: 1px solid var(--input-border);
-  border-radius: 3px;
-  background: var(--bg-soft);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 18px;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  max-width: none;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-description {
-  display: block;
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-meta .admin-resource-link { flex: 0 0 auto; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-mobile-meta { display: none; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-state::before {
-  content: "";
-  flex: 0 0 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-state.is-active { color: var(--success); }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-state.is-active::before { background: var(--success); }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-version {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-api { color: var(--muted); font-size: 11px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-plugin-update-version {
-  display: block;
-  margin-top: 3px;
-  color: var(--accent);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-row-ops { flex-wrap: nowrap; gap: 12px; }
-.admin-content .admin-plugin-page.admin-reference-list .admin-row-ops > .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 2px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent);
-  box-shadow: none;
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.admin-content .admin-plugin-page.admin-reference-list .admin-row-ops > .admin-plugin-uninstall { color: var(--danger); }
-@media (max-width: 1199px) {
-  .admin-content .admin-plugin-page.admin-reference-list .admin-table-wrap .admin-plugins-table { min-width: 920px !important; }
-}
-@media (max-width: 767px) {
-  .admin-content .admin-plugin-page.admin-reference-list .admin-resource-toolbar { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
-  .admin-content .admin-plugin-page.admin-reference-list .admin-status-tabs { margin: 0; }
-  .admin-content .admin-plugin-page.admin-reference-list .admin-resource-search { flex: 0 0 auto; width: 100%; max-width: none; }
-  .admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table th,
-  .admin-content .admin-plugin-page.admin-reference-list .admin-plugins-table td { padding: 12px; }
 }
 
 /* Shared list details and extension identities use the same quiet hierarchy. */
@@ -8323,8 +8203,7 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
 
 /* Storefront: separate app types, filters and the browsable catalogue. */
 .admin-content:has(> :is(.admin-store-page, .admin-theme-page)) { padding: 26px 32px 40px; }
-.admin-content :is(.admin-store-page, .admin-theme-page) > .admin-page-head { margin: 0; align-items: center; }
-.admin-content :is(.admin-store-page, .admin-theme-page) > .admin-page-head .admin-h1 { font-size: 22px; font-weight: 500; }
+.admin-content :is(.admin-store-page, .admin-theme-page) > .admin-page-head { margin: 0; }
 .admin-content .admin-store-page { gap: 16px; }
 .admin-store-content { gap: 16px; min-width: 0; }
 .admin-store-loading { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
@@ -8401,7 +8280,6 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
 .admin-store-page .admin-empty { color: var(--muted); padding: 32px 16px; font-size: 14px; }
 @media (max-width: 767px) {
   .admin-content:has(> :is(.admin-store-page, .admin-theme-page)) { padding: 18px 12px 40px; }
-  .admin-content :is(.admin-store-page, .admin-theme-page) > .admin-page-head .admin-h1 { font-size: 20px; }
   .admin-store-page .admin-store-filter-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
   .admin-store-page .admin-store-filter-row .admin-store-toolbar { flex: 0 0 auto; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr) 130px; }
   .admin-store-page [data-pane="plugin"] .admin-theme-grid { grid-template-columns: minmax(0, 1fr); }
@@ -8411,4 +8289,33 @@ html[lang="en"] .admin-nav-group-toggle { line-height: 16px; color: var(--title)
   .admin-store-page .admin-store-filter-row .admin-store-toolbar { grid-template-columns: minmax(0, 1fr); }
   .admin-store-page .admin-store-card-main { grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 12px; }
   .admin-store-page .admin-store-thumb { width: 56px; height: 56px; }
+}
+.admin-search-results-page { gap: 24px; }
+.admin-search-results-page .admin-page-head { margin-bottom: 0; }
+.admin-search-results-page .admin-h1 { overflow-wrap: anywhere; }
+.admin-search-results-page .admin-page-sub { margin-bottom: 0; font-size: 13px; }
+.admin-search-result-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.admin-search-result-heading { margin: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+.admin-search-result-list { overflow: hidden; }
+.admin-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 13px 16px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.admin-search-result + .admin-search-result { border-top: 1px solid var(--border); }
+.admin-search-result:hover { background: var(--bg-soft); }
+.admin-search-result-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-search-result-main svg { flex: 0 0 auto; color: var(--muted); }
+.admin-search-result-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-search-result-detail { max-width: 55%; flex: 0 0 auto; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-search-empty { padding: 28px 20px; color: var(--muted); text-align: center; }
+@media (max-width: 767px) {
+  .admin-search-result { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .admin-search-result-main, .admin-search-result-detail { max-width: 100%; }
+  .admin-search-result-detail { padding-left: 26px; }
 }

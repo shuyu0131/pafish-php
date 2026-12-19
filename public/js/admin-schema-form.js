@@ -708,7 +708,7 @@
             var childAdd = document.createElement("button"); childAdd.type = "button"; childAdd.className = "btn btn-outline btn-sm admin-sf-rep-add";
             childAdd.textContent = sf.add_label || window.pafishT("js.add_setting_row"); child.appendChild(childAdd);
             var childCount = document.createElement("span"); childCount.className = "admin-field-hint admin-sf-rep-count"; child.appendChild(childCount);
-            cell.appendChild(child); host.appendChild(cell); initRepeater(child); return;
+            cell.appendChild(child); host.appendChild(cell); child.sfCommit = initRepeater(child); return;
           }
           if (["spacing", "typography", "background", "border"].indexOf(sf.type) !== -1) {
             cell.classList.add("admin-sf-rep-cell-wide");
@@ -942,6 +942,27 @@
         item.appendChild(body);
         body.addEventListener("input", commit);
         body.addEventListener("change", commit);
+
+        /* 行可折叠：只留一行标题，几十条站点也能一眼扫过去；展开后原样编辑 */
+        item.classList.add("is-collapsed");
+        var foldBtn = document.createElement("button");
+        foldBtn.type = "button";
+        foldBtn.className = "admin-sf-rep-fold";
+        foldBtn.setAttribute("aria-expanded", "false");
+        foldBtn.setAttribute("aria-label", window.pafishT("js.expand_setting_row"));
+        foldBtn.title = window.pafishT("js.expand_setting_row");
+        foldBtn.textContent = "▸";
+        foldBtn.addEventListener("click", function (event) {
+          event.stopPropagation();
+          var collapsed = item.classList.toggle("is-collapsed");
+          foldBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+          foldBtn.textContent = collapsed ? "▸" : "▾";
+        });
+        head.insertBefore(foldBtn, head.querySelector(".admin-sf-rep-up"));
+        head.addEventListener("click", function (event) {
+          if (event.target.closest("button") || event.target.closest(".admin-sf-rep-drag")) { return; }
+          foldBtn.click();
+        });
 
         head.querySelector(".admin-sf-rep-del").addEventListener("click", function () {
           commit();

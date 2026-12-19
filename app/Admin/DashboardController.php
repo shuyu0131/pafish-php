@@ -28,17 +28,24 @@ final class DashboardController extends AdminController
             return $this->editorDashboard($response, $user ?? []);
         }
 
-        // 管理员概览；评论统计排除已删除文章。
+        $posts = DB::fetchOne(
+            "SELECT COUNT(*) AS total, SUM(status = 'PENDING') AS pending, SUM(view_count) AS views
+             FROM posts WHERE deleted_at IS NULL"
+        );
+        $comments = DB::fetchOne(
+            "SELECT COUNT(*) AS total, SUM(c.status = 'PENDING') AS pending
+             FROM comments c JOIN posts p ON p.id = c.post_id WHERE p.deleted_at IS NULL"
+        );
         $stats = [
-            ['label' => t('common.post'), 'value' => (int) DB::value('SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL'),
+            ['label' => t('common.post'), 'value' => (int) $posts['total'],
                 'icon' => 'file-text', 'url' => '/admin/posts'],
-            ['label' => t('admin.pending_submissions'), 'value' => (int) DB::value("SELECT COUNT(*) FROM posts WHERE status='PENDING' AND deleted_at IS NULL"),
+            ['label' => t('admin.pending_submissions'), 'value' => (int) $posts['pending'],
                 'icon' => 'file-text', 'url' => '/admin/posts?status=PENDING'],
             ['label' => t('common.user'), 'value' => (int) DB::value('SELECT COUNT(*) FROM users'),
                 'icon' => 'users', 'url' => '/admin/users'],
-            ['label' => t('common.comments'), 'value' => (int) DB::value('SELECT COUNT(*) FROM comments c JOIN posts p ON p.id = c.post_id WHERE p.deleted_at IS NULL'),
+            ['label' => t('common.comments'), 'value' => (int) $comments['total'],
                 'icon' => 'message', 'url' => '/admin/comments?status=ALL'],
-            ['label' => t('admin.total_views'), 'value' => (int) DB::value('SELECT COALESCE(SUM(view_count), 0) FROM posts WHERE deleted_at IS NULL'),
+            ['label' => t('admin.total_views'), 'value' => (int) $posts['views'],
                 'icon' => 'eye', 'url' => null],
         ];
         $software = [
@@ -56,7 +63,10 @@ final class DashboardController extends AdminController
             'current' => Version::current(),
             'canUpgrade' => (string) ($user['role'] ?? '') === 'ADMIN',
             'upgradeInfo' => Upgrade::cached(),
-        ], t('admin.dashboard'));
+        ], t('admin.dashboard'), [
+            '/admin/posts' => (int) $posts['pending'],
+            '/admin/comments' => (int) $comments['pending'],
+        ]);
 
         $response->getBody()->write($html);
         return $response;
@@ -66,16 +76,22 @@ final class DashboardController extends AdminController
     private function editorDashboard(Response $response, array $user): Response
     {
         $userId = (int) ($user['id'] ?? 0);
+        $posts = DB::fetchOne(
+            "SELECT COUNT(*) AS total, SUM(status = 'DRAFT') AS drafts, SUM(view_count) AS views
+             FROM posts WHERE author_id = ? AND deleted_at IS NULL",
+            [$userId]
+        );
+        $pendingComments = (int) DB::value("SELECT COUNT(*) FROM comments c JOIN posts p ON p.id=c.post_id WHERE p.author_id=? AND p.deleted_at IS NULL AND c.status='PENDING'", [$userId]);
         $stats = [
-            ['label' => t('admin.my_posts'), 'value' => (int) DB::value('SELECT COUNT(*) FROM posts WHERE author_id = ? AND deleted_at IS NULL', [$userId]), 'icon' => 'file-text', 'url' => '/admin/posts'],
-            ['label' => t('admin.draft'), 'value' => (int) DB::value("SELECT COUNT(*) FROM posts WHERE author_id = ? AND status = 'DRAFT' AND deleted_at IS NULL", [$userId]), 'icon' => 'pen', 'url' => '/admin/posts'],
-            ['label' => t('admin.pending_comments'), 'value' => (int) DB::value("SELECT COUNT(*) FROM comments c JOIN posts p ON p.id=c.post_id WHERE p.author_id=? AND p.deleted_at IS NULL AND c.status='PENDING'", [$userId]), 'icon' => 'message', 'url' => '/admin/comments'],
-            ['label' => t('admin.post_views'), 'value' => (int) DB::value('SELECT COALESCE(SUM(view_count), 0) FROM posts WHERE author_id = ? AND deleted_at IS NULL', [$userId]), 'icon' => 'eye', 'url' => null],
+            ['label' => t('admin.my_posts'), 'value' => (int) $posts['total'], 'icon' => 'file-text', 'url' => '/admin/posts'],
+            ['label' => t('admin.draft'), 'value' => (int) $posts['drafts'], 'icon' => 'pen', 'url' => '/admin/posts'],
+            ['label' => t('admin.pending_comments'), 'value' => $pendingComments, 'icon' => 'message', 'url' => '/admin/comments'],
+            ['label' => t('admin.post_views'), 'value' => (int) $posts['views'], 'icon' => 'eye', 'url' => null],
         ];
         $response->getBody()->write($this->render('editor-dashboard', [
             'username' => (string) ($user['nickname'] ?: $user['username']),
             'stats' => $stats,
-        ], t('admin.dashboard')));
+        ], t('admin.dashboard'), ['/admin/comments' => $pendingComments]));
         return $response;
     }
 }

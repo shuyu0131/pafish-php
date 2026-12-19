@@ -57,6 +57,7 @@ final class StoreController extends AdminController
             'ok' => true,
             'html' => self::renderCatalogContent($data),
             'notice' => $data['catalogNotice'],
+            'retryAfter' => $data['retryAfter'],
         ])->withHeader('Cache-Control', 'private, no-store');
     }
 
@@ -72,6 +73,7 @@ final class StoreController extends AdminController
     {
         $cats = [];
         $notices = [];
+        $retryAfter = 0;
         $accountState = Store::accountStatus($force, $cachedOnly);
         $account = $accountState['data'];
         $needsRefresh = $accountState['status'] === 'loading';
@@ -85,6 +87,9 @@ final class StoreController extends AdminController
             $catalog = Store::catalog($kind, $cachedOnly ? 'cached' : ($force ? 'refresh' : 'read'));
             $pending = $catalog->source === \Pafish\Services\StoreCatalog::SOURCE_PENDING;
             $needsRefresh = $needsRefresh || $pending;
+            if ($catalog->retryAfter > 0 && ($retryAfter === 0 || $catalog->retryAfter < $retryAfter)) {
+                $retryAfter = $catalog->retryAfter;
+            }
             $items = $catalog->items;
             foreach ($items as &$item) {
                 $local = Store::getInstalledVersion($kind, $item['name']);
@@ -112,6 +117,7 @@ final class StoreController extends AdminController
             'storeAccount' => $account,
             'storeAccountStatus' => $accountState['status'],
             'needsRefresh' => $needsRefresh,
+            'retryAfter' => $retryAfter,
         ];
     }
 

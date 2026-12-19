@@ -99,7 +99,7 @@ final class OutboundHttp
         $timeout = max(1, min($timeout, 60));
         $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : self::resolve($host);
         if ($ips === []) {
-            throw new \RuntimeException('无法解析目标地址');
+            throw new OutboundHttpException(6);
         }
         foreach ($ips as $ip) {
             if (self::isPrivate($ip)) {
@@ -147,6 +147,9 @@ final class OutboundHttp
         $caBundle = self::caBundle();
         if ($caBundle !== null) {
             curl_setopt($ch, CURLOPT_CAINFO, $caBundle);
+        } elseif (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')
+            && !ini_get('curl.cainfo') && !ini_get('openssl.cafile')) {
+            curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
         }
         if ($captureHeaders) {
             curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($curl, string $line) use (&$responseHeaders): int {
@@ -165,7 +168,7 @@ final class OutboundHttp
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = (string) curl_error($ch);
         if ($ok === false || $error !== '') {
-            throw new \RuntimeException('请求失败，请检查目标地址');
+            throw new OutboundHttpException(curl_errno($ch));
         }
         $result = ['status' => $status, 'body' => $buffer];
         if ($captureHeaders) {
@@ -224,7 +227,7 @@ final class OutboundHttp
      * Windows 上的 PHP 常把 curl.cainfo / openssl.cafile 留空，而 curl 自带的默认路径
      * （C:\Program Files\Common Files\SSL\cert.pem）往往不存在，结果是所有 HTTPS 请求
      * 都以 "SSL certificate problem" 失败。这里按顺序探测可用证书链，找不到就返回 null，
-     * 由 curl 用自己的默认值（保持原有行为不变）。
+     * 由调用方使用系统信任库或 cURL 默认值。
      */
     private static function caBundle(): ?string
     {
@@ -288,12 +291,20 @@ final class OutboundHttp
     /** @param string[] $ips @return string[] */
     private static function resolveEntries(string $host, int $port, array $ips): array
     {
-        $v4 = array_values(array_filter($ips, static fn (string $ip): bool => !str_contains($ip, ':')));
-        if ($v4 !== []) {
-            return array_map(static fn (string $ip): string => $host . ':' . $port . ':' . $ip, $v4);
+        // 同一 host:port 的多条规则会相互覆盖，将已校验的候选地址合并到一条规则。
+        $addresses = [];
+        foreach ($ips as $ip) {
+            if (!str_contains($ip, ':')) $addresses[] = $ip;
         }
-        // 只有 IPv6 时才用括号形式，这是 curl 的规范写法。
-        return array_map(static fn (string $ip): string => $host . ':' . $port . ':[' . $ip . ']', $ips);
+        if ((curl_version()['features'] & CURL_VERSION_IPV6) || $addresses === []) {
+            foreach ($ips as $ip) {
+                if (str_contains($ip, ':')) $addresses[] = '[' . $ip . ']';
+            }
+        }
+        if (curl_version()['version_number'] < 0x073B00) {
+            $addresses = array_slice($addresses, 0, 1);
+        }
+        return [$host . ':' . $port . ':' . implode(',', $addresses)];
     }
 
     private static function isPrivate(string $ip): bool

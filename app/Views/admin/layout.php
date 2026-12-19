@@ -6,6 +6,7 @@
  * 变量：$title $siteName $user $nav $currentPath $content
  */
 
+$listLayout = in_array($adminView ?? '', ['posts', 'comments', 'pages', 'categories', 'tags', 'nav', 'uploads', 'users', 'plugins', 'settings'], true);
 $currentQuery = is_array($_GET ?? null) ? $_GET : [];
 $requestQuery = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
 if (is_string($requestQuery) && $requestQuery !== '') {
@@ -17,6 +18,10 @@ $navHref = static function (array $item): string {
     $query = is_array($item['query'] ?? null) ? $item['query'] : [];
     return $query === [] ? $href : $href . (str_contains($href, '?') ? '&' : '?') . http_build_query($query);
 };
+$adminSearchPath = '/admin/search';
+$adminSearchAction = url_to($adminSearchPath);
+$adminSearchQuery = $currentPath === $adminSearchPath && is_string($currentQuery['q'] ?? null)
+    ? mb_substr(trim($currentQuery['q']), 0, 100, 'UTF-8') : '';
 $extensionActivePath = '';
 foreach (($nav['groups'] ?? []) as $group) {
     foreach (($group['items'] ?? []) as $navItem) {
@@ -56,6 +61,20 @@ $navActive = static function (array $item, string $currentPath) use ($currentQue
     }
     return true;
 };
+$renderNavItem = static function (array $item) use ($navActive, $currentPath, $navHref): void {
+    $active = $navActive($item, $currentPath);
+    $label = t((string) ($item['navLabel'] ?? $item['label']));
+    $count = (int) ($item['badge'] ?? 0);
+    $hint = $count > 0 ? ' · ' . t('admin.nav_pending_count', ['count' => (string) $count]) : '';
+    ?>
+    <a class="admin-nav-item<?= $active ? ' active' : '' ?>"
+       href="<?= e($navHref($item)) ?>" aria-label="<?= e($label . $hint) ?>" title="<?= e(t($item['label']) . $hint) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+      <?= admin_icon($item['icon']) ?>
+      <span><?= e($label) ?></span>
+      <?php if ($count > 0): ?><span class="admin-nav-badge"><?= $count > 99 ? '99+' : $count ?></span><?php endif; ?>
+    </a>
+    <?php
+};
 ?>
 <!doctype html>
 <html lang="<?= e(\Pafish\Core\I18n::locale()) ?>">
@@ -66,6 +85,10 @@ $navActive = static function (array $item, string $currentPath) use ($currentQue
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="<?= e(asset_url('/favicon.svg')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= e(asset_url('/css/admin.css')) ?>">
+<?php if ($listLayout): ?>
+<link rel="stylesheet" href="<?= e(asset_url('/css/admin-lists.css')) ?>">
+<script defer src="<?= e(asset_url('/js/admin-lists.js')) ?>"></script>
+<?php endif; ?>
 <?= i18n_script() ?>
 <script src="<?= e(asset_url('/js/admin-toast.js')) ?>"></script>
 <script src="<?= e(asset_url('/js/admin-ui.js')) ?>"></script>
@@ -89,8 +112,11 @@ window.pafishSessionConfig = <?= json_encode([
 </script>
 <script src="<?= e(asset_url('/js/admin-session.js')) ?>"></script>
 </head>
-<body class="admin-body">
-  <!-- 顶栏：保留账户操作与移动端抽屉入口。 -->
+<body class="admin-body<?= $listLayout ? ' admin-collections' : '' ?>">
+<?php if ($listLayout): ?>
+  <template id="adminMoreTemplate"><button type="button" class="list-more" aria-label="<?= e(t('admin.more_actions')) ?>" title="<?= e(t('admin.more_actions')) ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/></svg></button></template>
+<?php endif; ?>
+  <!-- 顶栏：后台搜索与账户操作 -->
   <header class="admin-topbar">
     <div class="admin-topbar-start">
       <button type="button" class="admin-layout-toggle admin-drawer-toggle admin-icon-btn"
@@ -103,8 +129,23 @@ window.pafishSessionConfig = <?= json_encode([
         <span data-nav-icon="menu" hidden><?= admin_icon('menu', 18) ?></span>
       </button>
     </div>
+    <?php if (\Pafish\Core\Auth::can('posts.manage')): ?>
+    <div class="admin-topbar-center">
+      <?php if ($listLayout): ?>
+        <span class="list-site-name"><?= e($siteName) ?></span>
+        <button class="admin-icon-btn list-search-toggle" type="button" aria-expanded="false" aria-label="<?= e(t('admin.search_admin_content')) ?>"><?= admin_icon('search', 18) ?></button>
+      <?php endif; ?>
+      <form class="admin-topbar-search" role="search" method="get" action="<?= e(explode('?', $adminSearchAction, 2)[0]) ?>">
+        <?php if (str_contains($adminSearchAction, '?')): ?>
+          <input type="hidden" name="p" value="admin/search">
+        <?php endif; ?>
+        <input type="search" name="q" class="admin-topbar-search-input" value="<?= e($adminSearchQuery) ?>" placeholder="<?= e(t('admin.search_admin_content')) ?>" aria-label="<?= e(t('admin.search_admin_content')) ?>" maxlength="100" required>
+        <button type="submit" class="admin-topbar-search-submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 15) ?></button>
+      </form>
+    </div>
+    <?php endif; ?>
     <div class="admin-topbar-actions">
-      <a class="admin-topbar-front" href="<?= e(url_to('/')) ?>" target="_blank" rel="noopener"><?= admin_icon('external-link', 15) ?><span><?= e(t('admin.view_site')) ?></span></a>
+      <a class="admin-topbar-front" aria-label="<?= e(t('admin.view_site')) ?>" title="<?= e(t('admin.view_site')) ?>" href="<?= e(url_to('/')) ?>" target="_blank" rel="noopener"><?= admin_icon('external-link', 15) ?><span><?= e(t('admin.view_site')) ?></span></a>
       <a class="admin-topbar-account" href="<?= e(url_to('/admin/profile')) ?>" aria-label="<?= e(t('admin.profile')) ?>" title="<?= e(t('admin.profile')) ?>">
         <img class="admin-avatar-sm" src="<?= e(\Pafish\Http\Comments::avatarUrl($user['avatar_url'] ?? null, (string) $user['email'])) ?>" alt="" width="28" height="28">
         <span><?= e($user['nickname'] ?: $user['username']) ?></span>
@@ -121,13 +162,7 @@ window.pafishSessionConfig = <?= json_encode([
   <aside class="admin-sidebar" id="adminSidebar" aria-label="<?= e(t('admin.admin')) ?>">
     <nav class="admin-nav" aria-label="<?= e(t('admin.admin')) ?>">
       <?php foreach ($nav['top'] as $item): ?>
-        <?php $itemActive = $navActive($item, $currentPath); $itemLabel = t((string) ($item['navLabel'] ?? $item['label'])); ?>
-        <a class="admin-nav-item<?= $itemActive ? ' active' : '' ?>"
-           href="<?= e($navHref($item)) ?>" aria-label="<?= e($itemLabel) ?>" title="<?= e(t($item['label'])) ?>"<?= $itemActive ? ' aria-current="page"' : '' ?>>
-          <?= admin_icon($item['icon']) ?>
-          <span><?= e($itemLabel) ?></span>
-          <?php if (!empty($item['badge'])): ?><span class="admin-nav-badge"><?= (int) $item['badge'] > 99 ? '99+' : (int) $item['badge'] ?></span><?php endif; ?>
-        </a>
+        <?php $renderNavItem($item); ?>
       <?php endforeach; ?>
 
       <?php foreach ($nav['groups'] as $group): ?>
@@ -137,13 +172,7 @@ window.pafishSessionConfig = <?= json_encode([
           </p>
           <div class="admin-nav-group-items">
             <?php foreach ($group['items'] as $item): ?>
-              <?php $itemActive = $navActive($item, $currentPath); $itemLabel = t((string) ($item['navLabel'] ?? $item['label'])); ?>
-              <a class="admin-nav-item<?= $itemActive ? ' active' : '' ?>"
-                 href="<?= e($navHref($item)) ?>" aria-label="<?= e($itemLabel) ?>" title="<?= e(t($item['label'])) ?>"<?= $itemActive ? ' aria-current="page"' : '' ?>>
-                <?= admin_icon($item['icon']) ?>
-                <span><?= e($itemLabel) ?></span>
-                 <?php if (!empty($item['badge'])): ?><span class="admin-nav-badge"><?= (int) $item['badge'] > 99 ? '99+' : (int) $item['badge'] ?></span><?php endif; ?>
-              </a>
+              <?php $renderNavItem($item); ?>
             <?php endforeach; ?>
           </div>
         </div>

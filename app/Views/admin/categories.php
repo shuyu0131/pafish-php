@@ -2,8 +2,8 @@
 /**
  * 分类管理：
  * 树形列表保留层级和排序，新建与编辑复用同一个弹窗表单。
- * 变量：$tree $counts $flatForSelect $disabledMap $role
- * 防自引用：编辑时父级下拉禁用"自身+后代"（disabledMap），后端 BFS 双保险
+ * 变量：$tree $counts $role
+ * 防自引用：编辑时父级下拉禁用"自身+后代"，后端 BFS 双保险
  */
 $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
 ?>
@@ -11,7 +11,7 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.categories')) ?></h1>
-      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= count($tree) ?> <?= e(t('admin.categories_1bbff1')) ?></p>
+      <p class="admin-page-sub"><?= count($tree) ?> <?= e(t('admin.categories_1bbff1')) ?></p>
     </div>
     <?php if ($canEdit): ?><button type="button" class="btn btn-primary" id="btnNewCategory"><?= admin_icon('plus', 15) ?><?= e(t('admin.new_category')) ?></button><?php endif; ?>
   </div>
@@ -20,7 +20,7 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
     <!-- 树形列表 -->
     <div class="admin-cat-tree">
       <div class="admin-table-wrap">
-        <table class="admin-table admin-categories-table admin-mobile-table">
+        <table class="admin-table admin-categories-table">
           <thead>
             <tr>
               <th><?= e(t('common.name')) ?></th>
@@ -50,7 +50,7 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
                     data-parent="<?= $c['parent_id'] ? (int) $c['parent_id'] : '' ?>">
                   <td>
                     <div class="admin-cat-name">
-                      <button type="button" class="admin-icon-btn admin-sort-handle" aria-label="<?= e(t('admin.drag_to_reorder')) ?>" title="<?= e(t('admin.drag_to_reorder')) ?>"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="4" cy="9" r="1.2"/><circle cx="10" cy="9" r="1.2"/><circle cx="4" cy="14" r="1.2"/><circle cx="10" cy="14" r="1.2"/></svg></button>
+                      <button type="button" class="admin-icon-btn admin-sort-handle" aria-label="<?= e(t('admin.drag_to_reorder')) ?>" title="<?= e(t('admin.drag_to_reorder')) ?>"><?= admin_icon('folder', 18) ?><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="4" cy="9" r="1.2"/><circle cx="10" cy="9" r="1.2"/><circle cx="4" cy="14" r="1.2"/><circle cx="10" cy="14" r="1.2"/></svg></button>
                       <?php if ($depth > 0): ?>
                         <span class="admin-tree-indent" style="width:<?= $depth * 18 ?>px"></span>
                         <span class="admin-tree-branch">└</span>
@@ -116,8 +116,8 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
           <label class="label" for="fCatParent"><?= e(t('admin.parent_category')) ?></label>
           <select class="input" id="fCatParent" name="parent_id">
             <option value=""><?= e(t('admin.none_top_level_category')) ?></option>
-            <?php foreach ($flatForSelect as $oc): ?>
-              <option value="<?= (int) $oc['id'] ?>"><?= str_repeat('　', (int) $oc['depth']) . e($oc['name']) ?></option>
+            <?php foreach ($tree as $oc): ?>
+              <option value="<?= (int) $oc['id'] ?>" data-depth="<?= (int) $oc['depth'] ?>"><?= str_repeat('　', (int) $oc['depth']) . e($oc['name']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -137,7 +137,6 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
     'saveUrl' => url_to('/admin/categories/save'),
     'moveUrl' => url_to('/admin/categories/0/move'),
     'deleteUrl' => url_to('/admin/categories'),
-    'disabledMap' => $disabledMap,
 ]; ?>
 <script>
 window.PAFISH_CAT_DATA = <?= json_encode($catJs) ?>;
@@ -204,9 +203,13 @@ window.PAFISH_CAT_DATA = <?= json_encode($catJs) ?>;
       form.elements.cover_url.value = row.getAttribute("data-cover") || "";
       form.elements.cover_url.dispatchEvent(new Event("input", { bubbles: true }));
       var parentVal = row.getAttribute("data-parent") || "";
+      // 分类按深度优先顺序排列，遇到同级或上级时就离开了当前子树。
+      var rootDepth = null;
       Array.prototype.forEach.call(fParent.options, function (opt) {
-        var id = opt.value;
-        opt.disabled = id !== "" && (D.disabledMap[fId.value] || []).indexOf(Number(id)) !== -1;
+        var depth = Number(opt.dataset.depth || 0);
+        if (opt.value === fId.value) rootDepth = depth;
+        else if (rootDepth !== null && depth <= rootDepth) rootDepth = null;
+        opt.disabled = rootDepth !== null;
       });
       fParent.value = parentVal;
       fParent.dispatchEvent(new Event("change", { bubbles: true }));

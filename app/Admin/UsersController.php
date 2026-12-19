@@ -84,36 +84,28 @@ final class UsersController extends AdminController
         }
         $whereSql = implode(' AND ', $where);
         $total = (int) DB::value("SELECT COUNT(*) FROM users u WHERE {$whereSql}", $params);
-        $overview = DB::fetchOne("SELECT COUNT(*) AS total,
-            SUM(role = 'ADMIN') AS admins,
-            SUM(role = 'EDITOR') AS editors,
-            SUM(disabled = 1) AS disabled FROM users") ?: [];
         $pages = max(1, (int) ceil($total / $per));
         $page = min($page, $pages);
         $orderBy = match ($sort) {
             'oldest' => 'u.created_at ASC, u.id ASC',
             'name' => 'COALESCE(NULLIF(u.nickname, \'\'), u.username) ASC, u.id DESC',
-            'content' => 'post_count DESC, comment_count DESC, u.id DESC',
+            'content' => 'post_count DESC, (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) DESC, u.id DESC',
             'activity' => 'u.last_active_at DESC, u.created_at DESC, u.id DESC',
             'role' => "FIELD(u.role, 'ADMIN', 'EDITOR', 'USER'), u.created_at DESC, u.id DESC",
             'state' => 'u.disabled DESC, u.created_at DESC, u.id DESC',
             default => 'u.created_at DESC, u.id DESC',
         };
-        $pointsEnabled = Points::available();
         $rows = DB::fetchAll(
-            "SELECT u.*, " . ($pointsEnabled ? 'COALESCE(up.balance, 0)' : '0') . ' AS points_balance, '
-            . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = u.id AND p.deleted_at IS NULL) AS post_count, '
-            . '(SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comment_count '
-            . 'FROM users u ' . ($pointsEnabled ? 'LEFT JOIN user_points up ON up.user_id = u.id ' : '')
-            . "WHERE {$whereSql} ORDER BY {$orderBy} LIMIT {$per} OFFSET " . (($page - 1) * $per),
+            "SELECT u.id, u.username, u.nickname, u.email, u.avatar_url, u.disabled, u.role, u.last_active_at,
+                    (SELECT COUNT(*) FROM posts p WHERE p.author_id = u.id AND p.deleted_at IS NULL) AS post_count
+             FROM users u
+             WHERE {$whereSql} ORDER BY {$orderBy} LIMIT {$per} OFFSET " . (($page - 1) * $per),
             $params
         );
         $response->getBody()->write($this->render('users', [
             'users' => $rows,
             'me' => Auth::user(),
-            'pointsEnabled' => $pointsEnabled,
             'total' => $total,
-            'overview' => $overview,
             'page' => $page,
             'pages' => $pages,
             'per' => $per,

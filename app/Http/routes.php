@@ -22,6 +22,7 @@ use Pafish\Http\ExtensionController;
 use Pafish\Http\UserController;
 use Pafish\Admin\AdminAuthMiddleware;
 use Pafish\Admin\DashboardController;
+use Pafish\Admin\AdminSearchController;
 use Pafish\Admin\PostsController;
 use Pafish\Admin\PagesController;
 use Pafish\Admin\CategoriesController;
@@ -114,6 +115,7 @@ $app->post('/api/comments', [CommentApiController::class, 'create']);
 $app->group('/admin', function ($group) {
     $group->get('', [DashboardController::class, 'dashboard']);
     $group->get('/', [DashboardController::class, 'dashboard']);
+    $group->get('/search', [AdminSearchController::class, 'index']);
 
     // 插件声明式后台路由；仍由 ExtensionController 统一做激活、capability、CSRF 和异常隔离。
     $group->map(['GET', 'POST'], '/plugin/{name}', [ExtensionController::class, 'adminPlugin']);

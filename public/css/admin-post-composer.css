@@ -1,0 +1,202 @@
+/* Only loaded by the admin post editor. Keep the shared page and submission editors unchanged. */
+.post-composer .post-phone { display: none; }
+.post-composer .post-schedule-warning { color: var(--danger); }
+.post-composer .admin-editor-card-heading h3 { margin: 0; font-size: 15px; font-weight: 500; }
+.post-composer .admin-editor-error { scroll-margin-top: 72px; }
+.post-composer .admin-editor-side .admin-field { min-width: 0; }
+.post-composer .admin-editor-header-actions > .btn,
+.post-composer .admin-editor-more > summary,
+.post-composer .post-writing-foot .btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.post-composer .admin-editor-header-actions .btn-primary { font-weight: 500; }
+
+@media (min-width: 768px) {
+  .post-composer .admin-editor-header-actions { gap: 10px; }
+  .post-composer .admin-editor-header-actions > .btn { min-width: 92px; }
+  .post-composer .admin-editor-card-heading { grid-column: 1 / -1; }
+  .post-composer .admin-editor-writing { container-type: inline-size; }
+  .post-composer .admin-editor-side .admin-editor-extra { margin: 0; padding: 16px; }
+  .post-composer .admin-markdown-toolbar { gap: 5px; }
+  .post-composer .admin-markdown-group { gap: 1px; }
+  .post-composer .admin-markdown-view-group { margin-left: auto; }
+  @container (max-width: 698px) {
+    .post-composer .admin-markdown-toolbar-row { display: flex; flex-wrap: wrap; width: 100%; gap: 4px; align-items: center; }
+    .post-composer .admin-markdown-toolbar-row + .admin-markdown-toolbar-row > .admin-markdown-divider:first-child { display: none; }
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-body:has(.post-composer [data-step]) > .admin-topbar { display: none; }
+  .admin-body:has(.post-composer [data-step]) .admin-content { padding: 0; }
+  .admin-editor.post-composer { --post-gutter: 16px; background: var(--card); padding-bottom: 0; }
+  .post-composer [data-step] { min-height: 100dvh; }
+  .post-composer .admin-editor-header {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    min-height: 56px;
+    margin: 0;
+    padding: calc(5px + env(safe-area-inset-top)) var(--post-gutter) 5px 4px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+  }
+  .post-composer .post-back, .post-composer [data-step="write"] [data-post-next],
+  .post-composer [data-step="settings"] [data-post-done] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .post-composer .post-back { width: 44px; height: 44px; flex: none; color: var(--fg); }
+  .post-composer .admin-editor-heading { flex: 1; flex-direction: column; gap: 1px; }
+  .post-composer .admin-autosave { max-width: 100%; font-size: 11px; line-height: 1.35; }
+  .post-composer .admin-editor-heading .admin-h1 { font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .post-composer .admin-editor-header-actions { width: auto; gap: 8px; flex-wrap: nowrap; }
+  .post-composer .admin-editor-header-actions > .btn,
+  .post-composer .admin-editor-more > summary,
+  .post-composer .post-writing-foot .btn {
+    position: relative;
+    min-width: 44px;
+    padding-inline: 10px;
+  }
+  /* Extend touch targets to 44px without enlarging the visible buttons. */
+  .post-composer .admin-editor-header-actions > .btn::before,
+  .post-composer .admin-editor-more > summary::before,
+  .post-composer .post-writing-foot .btn::before {
+    content: "";
+    position: absolute;
+    inset: -5px -1px;
+  }
+  .post-composer .admin-editor-header-actions > .btn-primary { min-width: 68px; padding-inline: 14px; }
+  .post-composer .admin-editor-header-actions [data-save="draft"],
+  .post-composer .admin-editor-more > summary {
+    color: var(--fg);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 6px;
+  }
+  .post-composer .admin-editor-header-actions [data-save="draft"]:active,
+  .post-composer .admin-editor-more[open] > summary { color: var(--accent); background: var(--accent-soft); }
+  .post-composer .admin-editor-more-menu .btn { min-height: 44px; }
+  .post-composer .admin-editor-more-menu { left: auto; right: -48px; }
+  .post-composer [data-step]:not([data-step="review"]) .admin-publish-primary,
+  .post-composer [data-step]:not([data-step="write"]) :is([data-save="draft"], .admin-editor-more, .admin-editor-main, .admin-autosave),
+  .post-composer [data-step="write"] .admin-editor-side { display: none; }
+  .post-composer > form > .admin-editor-error { margin: 8px 16px; }
+  .post-composer .admin-editor-grid { display: block; align-items: stretch; padding: 0 var(--post-gutter); }
+  .post-composer .admin-editor-title-wrap { margin: 0; padding: 14px 0; }
+  .post-composer .admin-editor-title { padding: 4px 0; border: 0; font-size: 23px; font-weight: 600; line-height: 1.5; }
+  .post-composer .admin-editor-writing > .admin-md-editor { border: 0; border-radius: 0; }
+  .post-composer .admin-editor-writing > .admin-editor-controls { padding-inline: 0; }
+  .post-composer .post-writing-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: none;
+    margin-inline: calc(-1 * var(--post-gutter));
+    padding: 10px var(--post-gutter) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--card);
+  }
+  .post-composer .post-writing-foot [data-post-preview] { color: var(--accent); border-color: transparent; }
+  .post-composer .post-writing-foot [data-post-settings] { color: var(--fg); gap: 5px; }
+  .post-composer [data-post-preview][hidden] { display: none; }
+
+  /* The writing area scrolls internally. External editor plugins retain their own sizing. */
+  .post-composer [data-step="write"]:has(.admin-markdown-editor) {
+    display: flex;
+    flex-direction: column;
+    height: var(--post-viewport, 100dvh);
+    min-height: 0;
+  }
+  .post-composer [data-step="write"] :is(.admin-editor-grid, .admin-editor-main, .admin-editor-writing,
+    .admin-md-editor, #markdownMount, .admin-markdown-editor):has(.admin-markdown-body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .post-composer [data-step="write"] .admin-md-editor:has(.admin-markdown-body) { overflow: visible; }
+  .post-composer .admin-markdown-body { flex: 1; min-height: 90px; overflow: auto; }
+  .post-composer .admin-markdown-source, .post-composer .admin-markdown-preview {
+    min-height: 0;
+    padding: 16px 0;
+    font-size: 16px;
+    line-height: 1.85;
+    resize: none;
+  }
+  .post-composer .admin-markdown-editor.is-split :is(.admin-markdown-source, .admin-markdown-preview) {
+    flex: 1; min-height: 0; padding-block: 8px;
+  }
+  .post-composer .admin-markdown-status { padding: 0; min-height: 0; }
+  .post-composer .admin-markdown-message:not(:empty) { padding: 6px 0; }
+  .post-composer .post-writing-foot .admin-markdown-count { margin-right: auto; line-height: 1.4; overflow-wrap: anywhere; }
+  .post-composer .admin-markdown-toolbar {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(7, 44px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    padding: 1px 0;
+    background: var(--card);
+  }
+  .post-composer .admin-markdown-toolbar-row, .post-composer .admin-markdown-group { display: contents; }
+  /* Preview already has a persistent button in the footer. */
+  .post-composer .admin-markdown-toolbar [data-editor-mode="preview"],
+  .post-composer .admin-markdown-toolbar :is(.admin-markdown-divider, .admin-markdown-toolbar-spacer),
+  .post-composer .admin-markdown-toolbar:not(.post-expanded) .admin-markdown-view-group { display: none; }
+  .post-composer .admin-markdown-tool, .post-composer .admin-markdown-heading-group .admin-control,
+  .post-composer .admin-markdown-heading-group .admin-control-trigger { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; }
+  .post-composer .admin-markdown-toolbar :is(.admin-markdown-tool, .admin-control-trigger) svg { width: 19px; height: 19px; }
+  .post-composer .admin-markdown-toolbar:not(.post-expanded) :is(.admin-markdown-history-group,
+    .admin-markdown-inline-group button:nth-child(3), .admin-markdown-block-group button:not(:nth-child(2)),
+    .admin-markdown-audio, .admin-markdown-video) { display: none; }
+  .post-composer .post-more-tools[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+  .post-composer .admin-markdown-toolbar.post-expanded { max-height: 35dvh; overflow-y: auto; }
+  /* Keep the first row and its toggle in place when revealing more tools. */
+  .post-composer .post-expanded :is(.admin-markdown-history-group button, .admin-markdown-inline-group button:nth-child(3),
+    .admin-markdown-block-group button:not(:nth-child(2)), .admin-markdown-audio, .admin-markdown-video,
+    .admin-markdown-view-group button) { order: 1; }
+  .post-composer .admin-markdown-editor.is-preview .admin-markdown-toolbar { display: none; }
+
+  .post-composer .admin-editor-side { gap: 0; border: 0; padding-bottom: max(36px, env(safe-area-inset-bottom)); }
+  .post-composer .admin-editor-side > .card, .post-composer .admin-editor-side > .admin-editor-extra {
+    padding: 20px 0; margin: 0; border-bottom: 1px solid var(--border); border-top: none;
+  }
+  .post-composer .admin-editor-side > .card + .card { border-top: 0; }
+  .post-composer .admin-editor-side .admin-field { margin: 0; }
+  .post-composer .admin-settings-card { gap: 18px; }
+  .post-composer .admin-editor-card-heading { display: none; }
+  .post-composer .admin-editor-side :is(.input, .admin-cat-trigger, .admin-control-trigger) { min-height: 44px; font-size: 16px; }
+  .post-composer .admin-editor-side :is(.admin-cat-item, .admin-advanced summary) { min-height: 44px; }
+  .post-composer .admin-editor-side .admin-field-hint { font-size: 13px; }
+  .post-composer [data-step="review"] .post-review { display: grid; gap: 10px; padding: 20px 0; border-bottom: 1px solid var(--border); }
+  .post-composer .post-review h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.45; overflow-wrap: anywhere; }
+  .post-composer .post-review > div { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+  .post-composer .post-review strong { font-weight: 500; color: var(--fg); }
+  .post-composer .admin-editor-side .post-schedule-warning[hidden] { display: none; }
+}
+@media (max-width: 349px) {
+  .post-composer .admin-markdown-toolbar { grid-template-columns: repeat(6, 44px); }
+  .post-composer .admin-markdown-toolbar:not(.post-expanded) .admin-markdown-block-group { display: none; }
+  .post-composer .post-expanded .admin-markdown-block-group button { order: 1; }
+  .post-composer .admin-editor-header-actions, .post-composer .post-writing-foot { gap: 4px; }
+  .post-composer .admin-editor-header-actions > .btn-primary { min-width: 58px; padding-inline: 10px; }
+  .post-composer .admin-editor-header-actions .btn, .post-composer .post-writing-foot .btn { padding-inline: 6px; font-size: 13px; }
+}
+@media (max-width: 767px) {
+  .post-composer .post-short .admin-editor-title-wrap { padding-block: 2px; }
+  .post-composer .post-short .post-writing-foot { padding-block: 6px calc(6px + env(safe-area-inset-bottom)); }
+  .post-composer .post-short .admin-markdown-toolbar.post-expanded { max-height: 92px; }
+}

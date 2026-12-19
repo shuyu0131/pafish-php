@@ -39,7 +39,7 @@ final class PostsController extends AdminController
             : (in_array($perPref, self::PER_PAGE_OPTIONS, true) ? $perPref : 20);
 
         $isTrash = ($_GET['status'] ?? '') === 'trash';
-        $status = !$isTrash && in_array((string) ($_GET['status'] ?? ''), ['PUBLISHED', 'DRAFT', 'PENDING', 'CHANGES_REQUESTED', 'SCHEDULED'], true)
+        $status = !$isTrash && isset(self::STATUS_LABEL[(string) ($_GET['status'] ?? '')])
             ? (string) $_GET['status'] : null;
         $category = (string) ($_GET['category'] ?? '');
         $author = (string) ($_GET['author'] ?? '');
@@ -48,31 +48,48 @@ final class PostsController extends AdminController
             ? (string) $_GET['sort'] : 'latest';
         $page = max(1, (int) ($_GET['page'] ?? 1));
 
-        // 构建筛选条件
-        $where = $isTrash ? 'p.deleted_at IS NOT NULL' : 'p.deleted_at IS NULL';
-        $params = [];
-        if (!\Pafish\Core\Auth::isAdmin()) {
-            $where .= ' AND p.author_id = ?';
-            $params[] = (int) \Pafish\Core\Auth::id();
+        // 状态栏与列表共用作者范围，其他筛选条件只影响列表。
+        $isAdmin = \Pafish\Core\Auth::isAdmin();
+        $scope = $isAdmin ? '1=1' : 'p.author_id = ?';
+        $params = $isAdmin ? [] : [(int) \Pafish\Core\Auth::id()];
+        $counts = array_fill_keys(array_keys(self::STATUS_LABEL), 0);
+        $trashCount = 0;
+        $groups = DB::fetchAll(
+            "SELECT p.status, COUNT(*) AS n, COUNT(p.deleted_at) AS trashed
+             FROM posts p WHERE {$scope} GROUP BY p.status",
+            $params
+        );
+        foreach ($groups as $group) {
+            $trashCount += (int) $group['trashed'];
+            $counts[strtoupper($group['status'])] = (int) $group['n'] - (int) $group['trashed'];
         }
+        $total = match (true) {
+            $isTrash => $trashCount,
+            $status !== null => $counts[$status],
+            default => array_sum($counts),
+        };
+        $counts['TRASH'] = $trashCount;
+
+        $where = $scope . ($isTrash ? ' AND p.deleted_at IS NOT NULL' : ' AND p.deleted_at IS NULL');
         if ($status !== null) {
             $where .= ' AND p.status = ?';
             $params[] = $status;
         }
+        $extraFilters = [];
         if ($category === 'none') {
-            $where .= ' AND p.category_id IS NULL';
+            $extraFilters[] = 'p.category_id IS NULL';
         } elseif (ctype_digit($category)) {
-            $where .= ' AND p.category_id = ?';
+            $extraFilters[] = 'p.category_id = ?';
             $params[] = (int) $category;
         }
         if (ctype_digit($author) && (int) $author > 0) {
-            $where .= ' AND p.author_id = ?';
+            $extraFilters[] = 'p.author_id = ?';
             $params[] = (int) $author;
         } else {
             $author = '';
         }
         if ($q !== '') {
-            $where .= ' AND (p.title LIKE ? OR p.content LIKE ?)';
+            $extraFilters[] = '(p.title LIKE ? OR p.content LIKE ?)';
             $params[] = "%{$q}%";
             $params[] = "%{$q}%";
         }
@@ -81,38 +98,31 @@ final class PostsController extends AdminController
             'updated' => 'p.updated_at DESC',
             'pinned' => 'p.is_pinned DESC, p.published_at DESC, p.id DESC',
             'views' => 'p.view_count DESC',
-            'comments' => '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) DESC, p.id DESC',
+            'comments' => 'comment_count DESC, p.id DESC',
             default => 'p.published_at DESC, p.id DESC',
         };
 
-        $total = (int) DB::value("SELECT COUNT(*) FROM posts p WHERE {$where}", $params);
+        if ($extraFilters !== []) {
+            $where .= ' AND ' . implode(' AND ', $extraFilters);
+            $total = (int) DB::value("SELECT COUNT(*) FROM posts p WHERE {$where}", $params);
+        }
         $totalPages = max(1, (int) ceil($total / $per));
         $posts = DB::fetchAll(
-            "SELECT p.*, c.name AS category_name, u.username AS author_username, reviewer.username AS reviewer_username,
-                    (SELECT COUNT(*) FROM comments c2 WHERE c2.post_id = p.id) AS comment_count,
-                    p.like_count, p.favorite_count
+            "SELECT p.id, p.title, p.slug, p.status, p.author_id, p.category_id,
+                    p.is_pinned, p.category_pinned, p.created_at, p.updated_at, p.published_at, p.deleted_at,
+                    p.view_count, p.like_count, p.favorite_count,
+                    (p.password IS NOT NULL AND p.password <> '') AS has_password,
+                    (p.external_url IS NOT NULL AND p.external_url <> '') AS is_external,
+                    c.name AS category_name, u.username AS author_username,
+                    (SELECT COUNT(*) FROM comments c2 WHERE c2.post_id = p.id) AS comment_count
              FROM posts p
              LEFT JOIN categories c ON c.id = p.category_id
              LEFT JOIN users u ON u.id = p.author_id
-             LEFT JOIN users reviewer ON reviewer.id = p.reviewed_by
              WHERE {$where}
              ORDER BY {$orderBy}
              LIMIT " . $per . ' OFFSET ' . (($page - 1) * $per),
             $params
         );
-
-        // tabs 计数（按状态分组 + 回收站）
-        $counts = ['PUBLISHED' => 0, 'DRAFT' => 0, 'PENDING' => 0, 'CHANGES_REQUESTED' => 0, 'SCHEDULED' => 0, 'TRASH' => 0];
-        $countWhere = 'deleted_at IS NULL';
-        $countParams = [];
-        if (!\Pafish\Core\Auth::isAdmin()) {
-            $countWhere .= ' AND author_id = ?';
-            $countParams[] = (int) \Pafish\Core\Auth::id();
-        }
-        foreach (DB::fetchAll("SELECT status, COUNT(*) AS c FROM posts WHERE {$countWhere} GROUP BY status", $countParams) as $row) {
-            $counts[$row['status']] = (int) $row['c'];
-        }
-        $counts['TRASH'] = (int) DB::value("SELECT COUNT(*) FROM posts WHERE deleted_at IS NOT NULL" . (!\Pafish\Core\Auth::isAdmin() ? ' AND author_id = ?' : ''), $countParams);
 
         // 分类树下拉
         $catTree = Categories::tree();
@@ -129,7 +139,7 @@ final class PostsController extends AdminController
             'isTrash' => $isTrash,
             'catTree' => $catTree,
             'statusLabel' => array_map('t', self::STATUS_LABEL),
-        ], t('admin.posts'));
+        ], t('admin.posts'), ['/admin/posts' => $counts['PENDING']]);
 
         $response->getBody()->write($html);
         return $response;

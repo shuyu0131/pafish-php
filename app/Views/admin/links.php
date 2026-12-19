@@ -31,15 +31,19 @@ foreach ($items as $l) {
   <?php else: ?>
     <div class="admin-table-wrap admin-order-table-wrap">
       <table class="admin-table admin-order-table">
-        <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('admin.url')) ?></th><th><?= e(t('common.status')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead>
+        <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('admin.url')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead>
         <tbody data-admin-sort="<?= e(url_to('/admin/links/reorder')) ?>" data-sort-csrf="<?= e(csrf_token()) ?>">
       <?php foreach ($items as $i => $l): ?>
         <tr class="admin-list-row" data-id="<?= (int) $l['id'] ?>"
              data-name="<?= e($l['name']) ?>" data-url="<?= e($l['url']) ?>"
              data-description="<?= e($l['description'] ?? '') ?>" data-icon="<?= e($l['icon_url'] ?? '') ?>">
-          <td data-label="<?= e(t('common.name')) ?>"><button type="button" class="admin-icon-btn admin-sort-handle" aria-label="<?= e(t('admin.drag_to_reorder')) ?>" title="<?= e(t('admin.drag_to_reorder')) ?>"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="4" cy="9" r="1.2"/><circle cx="10" cy="9" r="1.2"/><circle cx="4" cy="14" r="1.2"/><circle cx="10" cy="14" r="1.2"/></svg></button><span class="admin-list-name"><?= e($l['name']) ?></span></td>
+          <td data-label="<?= e(t('common.name')) ?>"><button type="button" class="admin-icon-btn admin-sort-handle" aria-label="<?= e(t('admin.drag_to_reorder')) ?>" title="<?= e(t('admin.drag_to_reorder')) ?>"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="4" cy="9" r="1.2"/><circle cx="10" cy="9" r="1.2"/><circle cx="4" cy="14" r="1.2"/><circle cx="10" cy="14" r="1.2"/></svg></button><span class="admin-list-name"><?= e($l['name']) ?></span>
+            <div class="admin-table-mobile-meta">
+              <span><?= (int) $l['visible'] === 0 ? t('admin.hidden') : t('admin.visible') ?></span>
+            </div>
+          </td>
           <td data-label="<?= e(t('admin.url')) ?>"><div class="admin-muted"><?= e($l['url']) ?><?= ($l['description'] ?? '') !== '' ? ' · ' . e($l['description']) : '' ?></div></td>
-          <td data-label="<?= e(t('common.status')) ?>">
+          <td data-label="<?= e(t('common.status')) ?>" class="admin-table-secondary">
             <?php if ((int) $l['visible'] === 0): ?>
               <span class="badge badge-danger"><?= e(t('admin.hidden')) ?></span>
             <?php endif; ?>

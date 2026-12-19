@@ -30,24 +30,39 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
     <div>
       <h1 class="admin-h1"><?= e(t('admin.site_settings')) ?></h1>
     </div>
+    <?php /* 长表单在 390px 下高约 1376px，保存在末尾要滚过整页才看得到。
+             页头放一份同步的保存入口（form 属性关联到下方的 settingsForm），
+             与主题设置页「头尾都有保存」保持一致。 */ ?>
+    <div class="admin-head-actions admin-settings-head-save">
+      <p class="admin-muted" data-settings-status role="status"></p>
+      <button type="submit" form="settingsForm" class="btn btn-primary"><?= e(t('admin.save_settings')) ?></button>
+    </div>
   </div>
 
   <form id="settingsForm" class="admin-settings-form admin-system-settings-form" method="post" action="<?= e(url_to('/admin/settings/save')) ?>" novalidate>
     <?= csrf_field() ?>
 
-    <nav class="admin-settings-tabs" aria-label="<?= e(t('admin.settings_groups')) ?>">
-      <a href="#settings-basic" data-settings-group="basic"><?= e(t('admin.general_b68228')) ?></a>
-      <a href="#settings-seo" data-settings-group="seo">SEO</a>
-      <a href="#settings-content" data-settings-group="content"><?= e(t('admin.content_and_comments')) ?></a>
-      <a href="#settings-media" data-settings-group="media"><?= e(t('admin.uploads_and_media')) ?></a>
-      <a href="#settings-mail" data-settings-group="mail"><?= e(t('admin.email_519470')) ?></a>
-      <a href="#settings-extensions" data-settings-group="extensions"><?= e(t('admin.extension_services')) ?></a>
+    <nav class="admin-tabs admin-status-tabs" aria-label="<?= e(t('admin.settings_groups')) ?>">
+      <a class="admin-tab" href="#settings-basic" data-settings-group="basic"><?= e(t('admin.general_b68228')) ?></a>
+      <a class="admin-tab" href="#settings-seo" data-settings-group="seo">SEO</a>
+      <a class="admin-tab" href="#settings-content" data-settings-group="content"><?= e(t('admin.content_and_comments')) ?></a>
+      <a class="admin-tab" href="#settings-media" data-settings-group="media"><?= e(t('admin.uploads_and_media')) ?></a>
+      <a class="admin-tab" href="#settings-mail" data-settings-group="mail"><?= e(t('admin.email_519470')) ?></a>
+      <a class="admin-tab" href="#settings-extensions" data-settings-group="extensions"><?= e(t('admin.extension_services')) ?></a>
     </nav>
     <div class="admin-settings-panels">
     <section id="settings-basic" data-settings-panel="basic" aria-label="<?= e(t('admin.general_b68228')) ?>">
     <div class="card admin-form-card">
       <h2 class="admin-card-title"><?= e(t('admin.site_information')) ?></h2>
       <div class="admin-form-grid">
+        <div class="admin-field">
+          <label class="label" for="setting-site_name"><?= e(t('admin.site_name_e72ec8')) ?></label>
+          <input class="input" type="text" id="setting-site_name" name="site_name" value="<?= e($textVal('site_name')) ?>" placeholder="纸鱼博客" maxlength="100">
+        </div>
+        <div class="admin-field">
+          <label class="label" for="setting-site_subtitle"><?= e(t('admin.subtitle')) ?></label>
+          <input class="input" type="text" id="setting-site_subtitle" name="site_subtitle" value="<?= e($textVal('site_subtitle')) ?>" placeholder="<?= e(t('admin.notes_on_technology_design_and_life')) ?>" maxlength="200">
+        </div>
         <div class="admin-field">
           <label class="label" for="setting-site_locale"><?= e(t('admin.system_language')) ?></label>
           <select class="input" id="setting-site_locale" name="site_locale">
@@ -56,14 +71,6 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
             <?php endforeach; ?>
           </select>
           <p class="admin-field-hint"><?= e(t('admin.saving_refreshes_the_admin_interface_in_the_selected')) ?></p>
-        </div>
-        <div class="admin-field">
-          <label class="label" for="setting-site_name"><?= e(t('admin.site_name_e72ec8')) ?></label>
-          <input class="input" type="text" id="setting-site_name" name="site_name" value="<?= e($textVal('site_name')) ?>" placeholder="纸鱼博客" maxlength="100">
-        </div>
-        <div class="admin-field">
-          <label class="label" for="setting-site_subtitle"><?= e(t('admin.subtitle')) ?></label>
-          <input class="input" type="text" id="setting-site_subtitle" name="site_subtitle" value="<?= e($textVal('site_subtitle')) ?>" placeholder="<?= e(t('admin.notes_on_technology_design_and_life')) ?>" maxlength="200">
         </div>
         <div class="admin-field">
           <label class="label" for="setting-site_icp"><?= e(t('admin.icp_registration_number')) ?></label>

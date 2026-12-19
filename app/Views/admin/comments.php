@@ -8,14 +8,15 @@ $per = (int) ($per ?? 20);
 $postTitle = (string) ($postTitle ?? '');
 $search = (string) ($search ?? '');
 $querySuffix = ($postId > 0 ? '&post_id=' . $postId : '') . ($search !== '' ? '&q=' . rawurlencode($search) : '') . ($per !== 20 ? '&per=' . $per : '');
-$listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
+$listUrl = url_to('/admin/comments');
 ?>
 <div class="admin-stack admin-list-page admin-comments-page">
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.comment_moderation')) ?></h1>
-      <p class="admin-page-sub"><?= $total ?> <?= e(t('admin.comments')) ?><?= $status !== 'ALL' ? ' · ' . e($tabs[$status]) : '' ?><?= $postTitle !== '' ? ' · 《' . e($postTitle) . '》' : '' ?></p>
+      <p class="admin-page-sub"><?= $total ?> <?= e(t('admin.comments')) ?><?= $postTitle !== '' ? ' · 《' . e($postTitle) . '》' : '' ?></p>
     </div>
+    <?php if ($items !== []): ?><button type="button" class="btn btn-ghost list-select" data-cancel="<?= e(t('common.cancel')) ?>" aria-pressed="false" hidden><?= e(t('admin.select_rows')) ?></button><?php endif; ?>
   </div>
 
   <div class="admin-list-toolbar">
@@ -23,18 +24,18 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
       <?php foreach ($tabs as $s => $label): ?>
         <a class="admin-tab<?= $s === $status ? ' is-active' : '' ?>"
            <?= $s === $status ? 'aria-current="page"' : '' ?>
-           href="<?= e(url_to('/admin/comments') . '?status=' . $s . $querySuffix) ?>">
-          <span><?= e($label) ?></span> <span class="admin-tab-count"><?= (int) ($tabCounts[$s] ?? 0) ?></span>
+           href="<?= e($listUrl . '?status=' . $s . $querySuffix) ?>">
+          <span><?= e($label) ?></span><?php if (!empty($tabCounts[$s])): ?> <span class="admin-tab-count"><?= (int) $tabCounts[$s] ?></span><?php endif; ?>
         </a>
       <?php endforeach; ?>
     </nav>
-    <form class="admin-list-search" method="get" action="<?= e(url_to('/admin/comments')) ?>">
+    <form class="admin-list-search" method="get" action="<?= e($listUrl) ?>">
       <input type="hidden" name="status" value="<?= e($status) ?>">
       <?php if ($postId > 0): ?><input type="hidden" name="post_id" value="<?= $postId ?>"><?php endif; ?>
       <label class="admin-sr-only" for="comment-search"><?= e(t('admin.search_comments')) ?></label>
-      <input class="input" id="comment-search" name="q" value="<?= e($search) ?>" placeholder="<?= e(t('admin.search_author_email_content_or_ip')) ?>" maxlength="120">
-      <button class="btn btn-outline" type="submit"><?= e(t('common.search')) ?></button>
-      <?php if ($search !== ''): ?><a class="btn btn-ghost" href="<?= e(url_to('/admin/comments') . '?status=' . rawurlencode($status) . ($postId > 0 ? '&post_id=' . $postId : '')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
+      <input class="input" type="search" id="comment-search" name="q" value="<?= e($search) ?>" placeholder="<?= e(t('admin.search_author_email_content_or_ip')) ?>" maxlength="120">
+      <button class="btn btn-outline" type="submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 16) ?><span><?= e(t('common.search')) ?></span></button>
+      <?php if ($search !== ''): ?><a class="btn btn-ghost" href="<?= e($listUrl . '?status=' . rawurlencode($status) . ($postId > 0 ? '&post_id=' . $postId : '')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
     </form>
   </div>
 
@@ -73,25 +74,27 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
             <tr class="admin-comment-card" data-comment="<?= (int) $c['id'] ?>" data-ip="<?= e($c['ip'] ?? '') ?>" data-email="<?= e($c['author_email'] ?? '') ?>">
               <td class="admin-col-check" data-label="<?= e(t('common.select')) ?>"><input type="checkbox" class="comment-row-check" value="<?= (int) $c['id'] ?>" aria-label="<?= e(t('admin.select_comment', ['id' => (int) $c['id']])) ?>"></td>
               <td data-label="<?= e(t('common.comments')) ?>">
+                <span class="comment-initial" aria-hidden="true"><?= e(mb_substr(trim($c['author_name']), 0, 1)) ?></span>
                 <div class="admin-comment-head">
                   <span class="admin-comment-author"><?= e($c['author_name']) ?></span>
-                  <span class="admin-comment-state"><?= e($tabs[$c['status']]) ?></span>
+                  <time class="comment-time" title="<?= e(format_date($c['created_at'], 'yyyy-MM-dd HH:mm')) ?>"><?= e(format_date($c['created_at'], format_date($c['created_at'], 'Y-m-d') === date('Y-m-d') ? 'HH:mm' : 'Y-m-d')) ?></time>
+                  <span class="admin-comment-state<?= $status === 'ALL' ? '' : ' same-state' ?>"><?= e($tabs[$c['status']] ?? $c['status']) ?></span>
                   <?php if ((int) $c['is_pinned'] === 1): ?><span class="admin-comment-badge"><?= admin_icon('pin', 11) ?> <?= e(t('admin.pin')) ?></span><?php endif; ?>
                   <?php if ($c['parent_name'] !== null): ?><span class="admin-comment-parent"><?= e(t('admin.reply')) ?> <?= e($c['parent_name']) ?></span><?php endif; ?>
                 </div>
                 <div class="admin-comment-content"><?= e($c['content']) ?></div>
                 <div class="admin-table-mobile-meta admin-comment-mobile-meta">
+                  <?= admin_icon('file-text', 14) ?>
                   <a href="<?= e(url_to($c['target_path'])) ?>" target="_blank" rel="noopener"><?= e($c['post_title']) ?></a>
                   <time><?= e(format_date($c['created_at'], 'yyyy-MM-dd HH:mm')) ?></time>
                 </div>
                 <details class="admin-comment-details">
-                  <summary><?= e(t('admin.replies_and_more_actions')) ?></summary>
+                  <summary><?= e(t('admin.comment_details')) ?></summary>
                   <div class="admin-comment-source">
                     <?php if ($c['author_email'] !== ''): ?><span><?= e($c['author_email']) ?></span><?php endif; ?>
                     <?php if (($c['ip'] ?? '') !== ''): ?><span>IP <?= e($c['ip']) ?></span><?php endif; ?>
                   </div>
                   <div class="admin-comment-detail-actions">
-                    <button type="button" class="btn btn-sm btn-ghost" data-reply="<?= (int) $c['id'] ?>"><?= e(t('admin.reply')) ?></button>
                     <button type="button" class="btn btn-sm btn-ghost" data-pin="<?= (int) $c['id'] ?>"><?= (int) $c['is_pinned'] === 1 ? t('admin.unpin') : t('admin.pin') ?></button>
                     <?php if (($c['ip'] ?? '') !== ''): ?>
                       <button type="button" class="btn btn-sm btn-ghost admin-icon-danger" data-delete-ip="<?= e($c['ip']) ?>"><?= e(t('admin.delete_by_ip')) ?></button>
@@ -99,11 +102,11 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
                     <?php endif; ?>
                     <?php if (filter_var((string) ($c['author_email'] ?? ''), FILTER_VALIDATE_EMAIL) !== false): ?><button type="button" class="btn btn-sm btn-ghost" data-block-email="<?= e($c['author_email']) ?>"><?= e(t('admin.block_email')) ?></button><?php endif; ?>
                   </div>
-                  <div class="admin-comment-replybox" hidden>
-                    <textarea class="admin-comment-reply-input" rows="3" maxlength="2000" aria-label="<?= e(t('admin.reply_to_comment')) ?>" placeholder="<?= e(t('admin.write_a_reply')) ?>"></textarea>
-                    <div class="admin-comment-reply-actions"><button type="button" class="btn btn-sm btn-primary" data-reply-submit="<?= (int) $c['id'] ?>"><?= e(t('admin.reply')) ?></button><button type="button" class="btn btn-sm btn-ghost" data-reply-cancel><?= e(t('common.cancel')) ?></button></div>
-                  </div>
                 </details>
+                <div class="admin-comment-replybox" hidden>
+                  <textarea class="admin-comment-reply-input" rows="3" maxlength="2000" aria-label="<?= e(t('admin.reply_to_comment')) ?>" placeholder="<?= e(t('admin.write_a_reply')) ?>"></textarea>
+                  <div class="admin-comment-reply-actions"><button type="button" class="btn btn-sm btn-primary" data-reply-submit="<?= (int) $c['id'] ?>"><?= e(t('admin.reply')) ?></button><button type="button" class="btn btn-sm btn-ghost" data-reply-cancel><?= e(t('common.cancel')) ?></button></div>
+                </div>
               </td>
               <td data-label="<?= e(t('common.post')) ?>" class="admin-comment-post admin-table-secondary">
                 <a href="<?= e(url_to($c['target_path'])) ?>" target="_blank" rel="noopener"><?= e($c['post_title']) ?></a>
@@ -111,7 +114,8 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
               <td data-label="<?= e(t('admin.time')) ?>" class="admin-table-secondary admin-comment-time"><?= e(format_date($c['created_at'], 'yyyy-MM-dd HH:mm')) ?></td>
               <td data-label="<?= e(t('common.actions')) ?>" class="admin-col-ops">
                 <div class="admin-comment-ops">
-                  <?php if ($c['status'] !== 'APPROVED'): ?><button type="button" class="btn btn-sm btn-ghost" data-status="<?= (int) $c['id'] ?>" data-next="APPROVED"><?= e(t('admin.approve')) ?></button><?php endif; ?>
+                  <?php if ($c['status'] !== 'APPROVED'): ?><button type="button" class="btn btn-sm btn-ghost" data-status="<?= (int) $c['id'] ?>" data-next="APPROVED"><?= admin_icon('check', 15) ?><?= e(t('admin.approve')) ?></button><?php endif; ?>
+                  <button type="button" class="btn btn-sm btn-ghost" data-reply="<?= (int) $c['id'] ?>"><?= e(t('admin.reply')) ?></button>
                   <?php if ($c['status'] !== 'SPAM'): ?><button type="button" class="btn btn-sm btn-ghost" data-status="<?= (int) $c['id'] ?>" data-next="SPAM"><?= e(t('admin.mark_spam')) ?></button><?php endif; ?>
                   <button type="button" class="btn btn-sm btn-ghost admin-icon-danger" data-delete="<?= (int) $c['id'] ?>"><?= e(t('common.delete')) ?></button>
                 </div>
@@ -122,8 +126,8 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
       </table>
     </div>
 
-    <?= admin_pagination($page, $pages, $total, static function (int $p, int $per = 20) use ($status, $postId, $search): string {
-      return url_to('/admin/comments') . '?status=' . rawurlencode($status) . ($postId > 0 ? '&post_id=' . $postId : '') . ($search !== '' ? '&q=' . rawurlencode($search) : '') . ($p > 1 ? '&page=' . $p : '') . ($per !== 20 ? '&per=' . $per : '');
+    <?= admin_pagination($page, $pages, $total, static function (int $p, int $per = 20) use ($listUrl, $status, $postId, $search): string {
+      return $listUrl . '?status=' . rawurlencode($status) . ($postId > 0 ? '&post_id=' . $postId : '') . ($search !== '' ? '&q=' . rawurlencode($search) : '') . ($p > 1 ? '&page=' . $p : '') . ($per !== 20 ? '&per=' . $per : '');
     }, $per, [20, 50, 100]) ?>
   <?php endif; ?>
 </div>
@@ -133,7 +137,7 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
 (function () {
   "use strict";
   var CSRF = <?= json_encode($commentCsrf) ?>;
-  var listUrl = <?= json_encode(url_to('/admin/comments')) ?>;
+  var listUrl = <?= json_encode($listUrl) ?>;
   function post(url, body) {
     var fd = new FormData();
     Object.keys(body || {}).forEach(function (k) { fd.append(k, body[k]); });
@@ -305,10 +309,8 @@ $listUrl = url_to('/admin/comments') . '?status=' . $status . $querySuffix;
     btn.addEventListener("click", function () {
       var card = btn.closest("[data-comment]");
       var box = card.querySelector(".admin-comment-replybox");
-      var details = btn.closest(".admin-comment-details");
       box.hidden = !box.hidden;
       if (!box.hidden) {
-        if (details) details.open = true;
         box.querySelector("textarea").focus();
       }
     });

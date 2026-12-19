@@ -26,12 +26,9 @@ final class Store
      */
     private const CATALOG_STALE_MAX_AGE = 7 * 86400;
 
-    /**
-     * 失败退避阶梯（秒）：连续失败时逐级拉长。
-     * 目录拉取是 curl 20 秒超时 + 最多 3 次重定向，失败一次最坏阻塞几十秒；
-     * 不退避的话，商店宕机期间管理员每刷一次后台就重付一次代价。
-     */
+    /** 有目录可浏览时逐级退避。首次安装或本地缓存已失效时更快恢复。 */
     private const CATALOG_FAIL_BACKOFF = [60, 300, 1800];
+    private const CATALOG_EMPTY_BACKOFF = [15, 30, 60];
 
     private const CATALOG_CACHE_VERSION = 5;
 
@@ -170,9 +167,13 @@ final class Store
             return StoreCatalog::cached($items, $base, $at);
         }
 
-        $wait = $force ? 0 : self::backoffRemaining($fail);
+        $hasSnapshot = $usable && $items !== [];
+        $wait = $force ? 0 : self::backoffRemaining($fail, $hasSnapshot);
         if ($wait > 0) {
-            return self::degrade($kind, $usable ? $items : [], $usable ? $at : null, $base, '此前的目录请求失败，正在退避', $wait);
+            return self::degrade(
+                $kind, $usable ? $items : [], $usable ? $at : null, $base,
+                (string) ($fail['reason'] ?? '上次请求未成功'), !empty($fail['manualOnly']) ? 0 : $wait
+            );
         }
 
         // The storefront shell must never wait for the official server. Its
@@ -181,11 +182,12 @@ final class Store
             return StoreCatalog::pending($usable ? $items : [], $base, $usable ? $at : null);
         }
 
-        $reason = '';
+        $retryAfter = 0;
+        $manualOnly = false;
         try {
             $url = $base . '/api/runtime-store/v1/catalog?kind=' . rawurlencode($kind);
             $etag = (string) ($cache['etag'] ?? '');
-            $response = OutboundHttp::fetch($url, self::MAX_ZIP_BYTES, $etag !== '' ? ['If-None-Match: ' . $etag] : [], 8);
+            $response = self::requestCatalog($url, $etag);
             $status = (int) ($response['status'] ?? 0);
             if ($status === 304 && $cache !== null && $at > 0 && $etag !== '') {
                 // 目录未变更：沿用本地数据，只把获取时间推进，省掉整份目录的传输。
@@ -193,14 +195,26 @@ final class Store
                 return StoreCatalog::remote($items, $base, time());
             }
             if ($status < 200 || $status >= 300) {
+                $manualOnly = in_array($status, [400, 401, 403, 404, 410], true);
+                $retry = (string) ($response['headers']['retry-after'] ?? '');
+                if ($retry !== '') {
+                    $retryAfter = ctype_digit($retry) ? (int) $retry : (int) strtotime($retry) - time();
+                }
                 throw new \RuntimeException('目标返回 HTTP ' . $status);
             }
             $fetched = self::parseRuntimeCatalog($response['body'], $kind);
             self::writeCatalogCache($kind, $fetched, null, null, (string) ($response['headers']['etag'] ?? ''));
             return StoreCatalog::remote($fetched, $base, time());
         } catch (\Throwable $e) {
-            $reason = $e->getMessage();
-            $fail = self::nextFailure($fail);
+            $reason = $e instanceof \RuntimeException ? $e->getMessage() : '目录响应处理失败';
+            $manualOnly = $manualOnly || ($e instanceof OutboundHttpException && !$e->isTransient());
+            $fail = [
+                'count' => (int) ($fail['count'] ?? 0) + 1,
+                'at' => time(),
+                'reason' => $reason,
+                'manualOnly' => $manualOnly,
+                'retryAfter' => max(0, min(86400, $retryAfter)),
+            ];
             // 保留原有 items、它们真正的获取时间，以及仍然有效的 ETag：
             // 写入 time() 会让过期数据伪装成新鲜数据，丢掉 ETag 会让下次白白重下整份目录。
             self::writeCatalogCache($kind, $items, $at, $fail, (string) ($cache['etag'] ?? ''));
@@ -211,9 +225,30 @@ final class Store
             $usable ? $items : [],
             $usable ? $at : null,
             $base,
-            '目录获取失败：' . $reason,
-            self::backoffRemaining($fail)
+            $reason,
+            $manualOnly ? 0 : self::backoffRemaining($fail, $hasSnapshot)
         );
+    }
+
+    /** 只重试目录 GET 的瞬时故障。第二次使用剩余时间，不重复提交安装、支付或账号请求。 */
+    private static function requestCatalog(string $url, string $etag): array
+    {
+        $headers = $etag === '' ? [] : ['If-None-Match: ' . $etag];
+        $deadline = hrtime(true) + 8_000_000_000;
+        try {
+            $result = OutboundHttp::fetch($url, self::MAX_ZIP_BYTES, $headers, 8);
+            if (!in_array($result['status'], [502, 503, 504], true) || isset($result['headers']['retry-after'])
+                || $deadline - hrtime(true) < 1_200_000_000) {
+                return $result;
+            }
+        } catch (OutboundHttpException $e) {
+            if (!$e->isTransient() || $deadline - hrtime(true) < 1_200_000_000) {
+                throw $e;
+            }
+        }
+        usleep(150000);
+        $timeout = max(1, intdiv($deadline - hrtime(true), 1_000_000_000));
+        return OutboundHttp::fetch($url, self::MAX_ZIP_BYTES, $headers, $timeout);
     }
 
     /**
@@ -227,36 +262,24 @@ final class Store
         if ($items !== [] && $at !== null) {
             return StoreCatalog::stale($items, $base, $at, $reason, $retryAfter);
         }
-        $hint = $reason;
-        if ($retryAfter > 0) {
-            $hint .= '，约 ' . $retryAfter . ' 秒后重试';
-        }
         $local = self::readLocalCatalog($kind);
         if ($local !== []) {
-            return StoreCatalog::local($local, $hint);
+            return StoreCatalog::local($local, $reason, $retryAfter);
         }
-        return StoreCatalog::empty($hint);
-    }
-
-    /** 累加连续失败计数，供退避阶梯使用。 */
-    private static function nextFailure(?array $fail): array
-    {
-        return [
-            'count' => (int) ($fail['count'] ?? 0) + 1,
-            'at' => time(),
-        ];
+        return StoreCatalog::empty($reason, $retryAfter);
     }
 
     /** 当前还需等待多少秒才能重试；0 表示可以立即请求。 */
-    private static function backoffRemaining(?array $fail): int
+    private static function backoffRemaining(?array $fail, bool $hasSnapshot): int
     {
         $count = (int) ($fail['count'] ?? 0);
         $last = (int) ($fail['at'] ?? 0);
         if ($count <= 0 || $last <= 0) {
             return 0;
         }
-        $index = min($count - 1, count(self::CATALOG_FAIL_BACKOFF) - 1);
-        return max(0, $last + self::CATALOG_FAIL_BACKOFF[$index] - time());
+        $delays = $hasSnapshot ? self::CATALOG_FAIL_BACKOFF : self::CATALOG_EMPTY_BACKOFF;
+        $delay = $delays[min($count - 1, count($delays) - 1)];
+        return max(0, $last + max($delay, (int) ($fail['retryAfter'] ?? 0)) - time());
     }
 
     /**

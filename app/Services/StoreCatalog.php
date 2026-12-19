@@ -61,31 +61,31 @@ final class StoreCatalog
     public static function stale(array $items, string $base, int $fetchedAt, string $reason, int $retryAfter): self
     {
         $notice = '商店目录获取失败，当前显示 ' . self::humanAge(max(0, time() - $fetchedAt)) . '前获取的目录';
-        if ($reason !== '') {
-            $notice .= '（' . $reason . '）';
-        }
-        if ($retryAfter > 0) {
-            $notice .= '，约 ' . $retryAfter . ' 秒后自动重试';
-        }
+        $notice .= self::failureDetails($reason, $retryAfter);
         return new self($items, self::SOURCE_STALE, $base, $fetchedAt, $notice, $reason, $retryAfter);
     }
 
-    public static function local(array $items, string $reason): self
+    public static function local(array $items, string $reason, int $retryAfter = 0): self
     {
         $notice = '商店目录获取失败，已回退内置商店';
-        if ($reason !== '') {
-            $notice .= '（' . $reason . '）';
-        }
-        return new self($items, self::SOURCE_LOCAL, '', null, $notice, $reason, 0);
+        $notice .= self::failureDetails($reason, $retryAfter);
+        return new self($items, self::SOURCE_LOCAL, '', null, $notice, $reason, $retryAfter);
     }
 
-    public static function empty(string $reason): self
+    public static function empty(string $reason, int $retryAfter = 0): self
     {
         $notice = '商店目录暂不可用';
-        if ($reason !== '') {
-            $notice .= '（' . $reason . '）';
+        $notice .= self::failureDetails($reason, $retryAfter);
+        return new self([], self::SOURCE_EMPTY, '', null, $notice, $reason, $retryAfter);
+    }
+
+    private static function failureDetails(string $reason, int $retryAfter): string
+    {
+        $notice = $reason === '' ? '' : '（' . $reason . '）';
+        if ($retryAfter > 0) {
+            $notice .= '，约 ' . $retryAfter . ' 秒后自动重试';
         }
-        return new self([], self::SOURCE_EMPTY, '', null, $notice, $reason, 0);
+        return $notice;
     }
 
     /** 数据不是本次从官方源取到的：界面应提示「可能不是最新」。 */

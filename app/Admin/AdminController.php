@@ -73,7 +73,7 @@ abstract class AdminController
     ];
 
     /** 渲染后台页面（内容视图 + 布局，视图位于 app/Views/admin/） */
-    protected function render(string $view, array $data = [], string $title = 'admin.admin'): string
+    protected function render(string $view, array $data = [], string $title = 'admin.admin', array $badges = []): string
     {
         $user = Auth::user();
         $role = (string) ($user['role'] ?? '');
@@ -81,7 +81,7 @@ abstract class AdminController
             'user' => $user,
             'role' => $role,
             'siteName' => \site_name(),
-            'nav' => $this->navWithBadges($this->navForRole($role), $role),
+            'nav' => $this->navWithBadges($this->navForRole($role), $role, $badges),
             'currentPath' => $this->currentPath(),
             'title' => t($title),
             'flash' => $this->takeFlash(),
@@ -91,7 +91,7 @@ abstract class AdminController
         if (isset($data['headExtra'])) {
             $ctx['headExtra'] = $data['headExtra'];
         }
-        return self::renderView('layout', array_merge($ctx, ['content' => $content]));
+        return self::renderView('layout', array_merge($ctx, ['content' => $content, 'adminView' => $view]));
     }
 
     /** 排序入口仍经由后台权限和 CSRF 中间件。 */
@@ -189,7 +189,7 @@ abstract class AdminController
     }
 
     /** 按角色过滤导航（空分组隐藏） */
-    private function navForRole(string $role): array
+    protected function navForRole(string $role): array
     {
         $ok = fn (array $item): bool => empty($item['capability']) || Auth::can((string) $item['capability']);
         $top = array_values(array_filter(static::TOP_ITEMS, $ok));
@@ -225,21 +225,21 @@ abstract class AdminController
         return ['top' => $top, 'groups' => $groups];
     }
 
-    /** 注入待审评论计数；编辑角色只统计自己可管理的内容。 */
-    private function navWithBadges(array $nav, string $role): array
+    /** 复用同一请求中、相同权限范围的待审计数。 */
+    private function navWithBadges(array $nav, string $role, array $badges): array
     {
-        $userId = (int) (Auth::id() ?? 0);
-        $postScope = $role === 'EDITOR' ? ' AND p.author_id = ?' : '';
-        $postParams = $role === 'EDITOR' ? [$userId] : [];
-        $pendingComments = (int) DB::value(
-            "SELECT COUNT(*) FROM comments c JOIN posts p ON p.id = c.post_id WHERE c.status = 'PENDING' AND p.deleted_at IS NULL{$postScope}",
-            $postParams
-        );
-        $pendingPosts = (int) DB::value("SELECT COUNT(*) FROM posts WHERE status='PENDING' AND deleted_at IS NULL");
-        $badges = [
-            '/admin/comments' => $pendingComments,
-            '/admin/posts' => Auth::isAdmin() ? $pendingPosts : 0,
-        ];
+        if (Auth::can('comments.manage')) {
+            $postScope = $role === 'EDITOR' ? ' AND p.author_id = ?' : '';
+            $badges['/admin/comments'] ??= (int) DB::value(
+                "SELECT COUNT(*) FROM comments c JOIN posts p ON p.id = c.post_id WHERE c.status = 'PENDING' AND p.deleted_at IS NULL{$postScope}",
+                $role === 'EDITOR' ? [(int) Auth::id()] : []
+            );
+        }
+        if (Auth::isAdmin()) {
+            $badges['/admin/posts'] ??= (int) DB::value("SELECT COUNT(*) FROM posts WHERE status='PENDING' AND deleted_at IS NULL");
+        } else {
+            unset($badges['/admin/posts']);
+        }
         foreach ($nav['top'] as &$item) {
             $item['badge'] = (int) ($badges[$item['href']] ?? 0);
         }

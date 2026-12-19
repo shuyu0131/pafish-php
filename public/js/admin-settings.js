@@ -7,6 +7,8 @@
   var saveBtn = document.getElementById('saveSettingsBtn');
   var errBox = document.getElementById('settingsError');
   var status = document.getElementById('settingsSaveStatus');
+  // 页头那份保存入口的状态文字（与末尾的 settingsSaveStatus 同步）。
+  var headStatus = document.querySelector('[data-settings-status]');
   var base = form.action.replace(/\/save$/, '');
   var csrf = form.elements._csrf.value;
   var baseline = snapshot();
@@ -16,8 +18,12 @@
     return Array.from(new FormData(form)).filter(function (pair) { return pair[0] !== '_csrf'; });
   }
   function dirty() { return JSON.stringify(snapshot()) !== JSON.stringify(baseline); }
+  function setStatus(text) {
+    status.textContent = text;
+    if (headStatus) headStatus.textContent = text;
+  }
   function updateStatus() {
-    status.textContent = dirty() ? window.pafishT("js.unsaved") : '';
+    setStatus(dirty() ? window.pafishT("js.unsaved") : '');
   }
   function activate(key, updateUrl) {
     if (!tabs.some(function (tab) { return tab.dataset.settingsGroup === key; })) key = 'basic';
@@ -32,6 +38,10 @@
     tab.addEventListener('click', function (event) {
       event.preventDefault();
       activate(tab.dataset.settingsGroup, true);
+      // 切换吸顶分组时，避免停留在上一个长表单的滚动位置。
+      if (form.getBoundingClientRect().top < tab.parentElement.getBoundingClientRect().top) {
+        form.scrollIntoView({ block: 'start' });
+      }
     });
   });
   function restoreGroup() { activate(location.hash.replace(/^#settings-/, ''), false); }
@@ -93,11 +103,11 @@
       });
       baseline = submitted;
       updateStatus();
-      if (!dirty()) status.textContent = window.pafishT("js.saved_cdfab9");
+      if (!dirty()) setStatus(window.pafishT("js.saved_cdfab9"));
       if (window.pafishToast) window.pafishToast(window.pafishT("js.settings_saved"), 'success');
       if (result.locale && result.locale !== window.pafishI18n.locale) {
         if (!dirty()) location.reload();
-        else status.textContent = window.pafishT('js.language_saved_reload');
+        else setStatus(window.pafishT('js.language_saved_reload'));
       }
     } catch (error) { showError(error); }
     finally { saving = false; saveBtn.disabled = false; saveBtn.textContent = window.pafishT("js.save_settings"); }

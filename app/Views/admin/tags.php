@@ -9,7 +9,7 @@
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.tags')) ?></h1>
-      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= count($tags) ?> <?= e(t('admin.tags_sorted_by_name')) ?></p>
+      <p class="admin-page-sub"><?= count($tags) ?> <?= e(t('admin.items_64728a')) ?></p>
     </div>
     <button type="button" class="btn btn-primary" data-entity-new="tagsModal"><?= admin_icon('plus', 15) ?><?= e(t('admin.new_tag')) ?></button>
   </div>
@@ -18,7 +18,7 @@
     <!-- 左：列表 -->
     <div class="admin-cat-tree">
       <div class="admin-table-wrap">
-        <table class="admin-table admin-tags-table admin-mobile-table">
+        <table class="admin-table admin-tags-table">
           <thead>
             <tr>
               <th><?= e(t('common.name')) ?></th>
@@ -44,6 +44,7 @@
                     data-seo-title="<?= e($t['seo_title'] ?? '') ?>"
                     data-meta-description="<?= e($t['meta_description'] ?? '') ?>">
                   <td>
+                    <span class="list-symbol" aria-hidden="true"><?= admin_icon('tags', 18) ?></span>
                     <span class="admin-cat-name-text"><?= e($t['name']) ?></span>
                     <span class="admin-muted">/<?= e($t['slug']) ?></span>
                   </td>

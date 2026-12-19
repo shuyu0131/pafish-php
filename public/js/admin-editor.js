@@ -62,6 +62,7 @@
   var lastSavedAt = null;      // 'HH:mm'
   var autosaveFailed = false;
   var autosavedPayload = null;
+  var composer = null;
   var currentCategory = String(initial.categoryId || "");
   var modal = { open: false, mode: "insert", tab: "upload", page: 1, q: "", total: 0, uploading: false, request: 0, searchTimer: null };
   var catOpen = false;
@@ -195,9 +196,11 @@
   }
 
   // ---------- 提示 ----------
-  function showError(msg) {
+  function showError(msg, field) {
+    els.errorBox.dataset.field = field || "";
     els.errorBox.textContent = msg;
     els.errorBox.hidden = false;
+    if (composer) composer.revealError();
   }
   function clearError() { els.errorBox.hidden = true; }
   function updatePendingUI() {
@@ -212,6 +215,7 @@
     });
     if (!pending) {
       $$("[data-save]").forEach(function (b) { delete b.dataset.origText; });
+      if (composer) composer.syncReview();
     }
   }
   function updateAutosave() {
@@ -263,17 +267,22 @@
     return p;
   }
 
-  function submit(action) {
-    if (pending) return;
-    if (window.__pafishEditor && !window.__pafishEditor.isReady()) { showError(window.pafishT("js.the_editor_is_loading_or_uploading_please_wait")); return; }
+  function validatePost() {
+    if (pending) return false;
+    if (window.__pafishEditor && !window.__pafishEditor.isReady()) { showError(window.pafishT("js.the_editor_is_loading_or_uploading_please_wait")); return false; }
     clearError();
-    if (!els.title.value.trim()) { showError(window.pafishT("js.enter_a_title")); return; }
+    if (!els.title.value.trim()) { showError(window.pafishT("js.enter_a_title"), "title"); return false; }
     // 纯外链条目（导航站/书签站）没有自己的正文，填了外链就放行；
     // 服务端同样是这个条件（见 PostsController::savePost）。
     if (!DATA.emptyContentAllowed && !editorValue().trim() && !els.externalUrl.value.trim()) {
-      showError(window.pafishT("js.enter_content_or_provide_an_external_url_for"));
-      return;
+      showError(window.pafishT("js.enter_content_or_provide_an_external_url_for"), "content");
+      return false;
     }
+    return true;
+  }
+
+  function submit(action) {
+    if (!validatePost()) return;
     if (action === "schedule" && !els.scheduledAt.value) { showError(window.pafishT("js.choose_a_scheduled_publication_time")); return; }
     pending = action;
     updatePendingUI();
@@ -765,6 +774,9 @@
 
     // Markdown 编辑器（读取 textarea 初始内容）
     initEditor();
+    if (!DATA.submissionMode && window.pafishPostComposer) {
+      composer = window.pafishPostComposer(els, DATA, validatePost, isDirty);
+    }
 
     // 标题 → slug 联动
     els.title.addEventListener("input", function () {
@@ -775,11 +787,20 @@
     });
     els.slug.addEventListener("input", function () { slugTouched = true; if (slugAuto) slugAuto.value = "0"; });
     // 内容变化后更新自动保存令牌。
-    els.form.addEventListener("input", function () { autoRequestToken = null; });
+    els.form.addEventListener("input", function () {
+      autoRequestToken = null;
+      if (!composer || els.errorBox.hidden) return;
+      var field = els.errorBox.dataset.field;
+      if ((field === "title" && els.title.value.trim()) ||
+          (field === "content" && (els.externalUrl.value.trim() || editorValue().trim()))) clearError();
+    });
 
     // 提交按钮
     $$("[data-save]").forEach(function (b) {
-      b.addEventListener("click", function () { submit(b.getAttribute("data-save")); });
+      b.addEventListener("click", function () {
+        if (composer) composer.syncReview();
+        submit(b.getAttribute("data-save"));
+      });
     });
     $$("[data-withdraw]").forEach(function (button) {
       button.addEventListener("click", function () {

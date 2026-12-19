@@ -63,7 +63,8 @@ final class MediaController extends AdminController
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $pages);
         $items = DB::fetchAll(
-            "SELECT * FROM uploads WHERE {$where} ORDER BY id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage),
+            "SELECT id, original_name, url, mime, size, width, height, usage_count, created_at
+             FROM uploads WHERE {$where} ORDER BY id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage),
             $params
         );
 

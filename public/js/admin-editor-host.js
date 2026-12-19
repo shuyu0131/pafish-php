@@ -50,7 +50,7 @@
 
   function init(options) {
     var workspace = options.mount.closest('.admin-editor-workspace');
-    if (workspace && !workspace.dataset.mobileLayout) {
+    if (workspace && !workspace.classList.contains('post-composer') && !workspace.dataset.mobileLayout) {
       var actions = workspace.querySelector('.admin-editor-header-actions');
       var side = workspace.querySelector('.admin-editor-side');
       if (actions && side) {

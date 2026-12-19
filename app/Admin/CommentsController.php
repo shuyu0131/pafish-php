@@ -49,38 +49,52 @@ final class CommentsController extends AdminController
         $searchParams = $search === '' ? [] : array_fill(0, 4, '%' . $search . '%');
 
         $scope = $this->editorScope();
-        $total = (int) DB::value(
-            'SELECT COUNT(*) FROM comments c LEFT JOIN posts scope_post ON scope_post.id = c.post_id WHERE 1=1' . $statusFilter . $postFilter . $searchFilter . $scope['sql'],
-            array_merge($statusParams, $postParams, $searchParams, $scope['params'])
+        $countFrom = ' FROM comments c' . (Auth::isAdmin() ? '' : ' JOIN posts p ON p.id = c.post_id');
+        $baseWhere = ' WHERE 1=1' . $postFilter . $scope['sql'];
+        $baseParams = array_merge($postParams, $scope['params']);
+        // 状态栏保留文章范围，搜索只影响列表及其分页。
+        $groups = DB::fetchAll(
+            'SELECT c.status, COUNT(*) AS n' . $countFrom . $baseWhere . ' GROUP BY c.status',
+            $baseParams
         );
+        $counts = [];
+        foreach ($groups as $group) {
+            $counts[strtoupper($group['status'])] = (int) $group['n'];
+        }
+        $where = $baseWhere . $statusFilter . $searchFilter;
+        $params = array_merge($baseParams, $statusParams, $searchParams);
+        $total = $search !== ''
+            ? (int) DB::value('SELECT COUNT(*)' . $countFrom . $where, $params)
+            : ($status === 'ALL' ? array_sum($counts) : ($counts[$status] ?? 0));
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $pages);
 
         // 每条评论带文章标题 + 父评论作者（楼中楼「回复 @xx」徽标）
         $items = DB::fetchAll(
-            "SELECT c.*, COALESCE(p.title, pg.title) AS post_title, COALESCE(p.slug, pg.slug) AS post_slug,
+            "SELECT c.id, c.post_id, c.page_id, c.author_name, c.author_email, c.content, c.ip, c.status, c.is_pinned, c.created_at,
+                    COALESCE(p.title, pg.title) AS post_title, COALESCE(p.slug, pg.slug) AS post_slug,
                     CASE WHEN c.page_id IS NULL THEN 'post' ELSE 'page' END AS target_type,
                     p.published_at AS post_published_at, p.created_at AS post_created_at,
                     parent.author_name AS parent_name
              FROM comments c
              LEFT JOIN posts p ON p.id = c.post_id
              LEFT JOIN pages pg ON pg.id = c.page_id
-             LEFT JOIN comments parent ON parent.id = c.parent_id
-             LEFT JOIN posts scope_post ON scope_post.id = c.post_id
-             WHERE 1=1" . $statusFilter . $postFilter . $searchFilter . $scope['sql'] . '
+             LEFT JOIN comments parent ON parent.id = c.parent_id" . $where . '
              ORDER BY c.created_at DESC
              LIMIT ' . $perPage . ' OFFSET ' . (($page - 1) * $perPage),
-            array_merge($statusParams, $postParams, $searchParams, $scope['params'])
+            $params
         );
 
+        $templates = [];
         foreach ($items as &$item) {
             $type = (string) $item['target_type'];
+            $templates[$type] ??= \Pafish\Services\Permalinks::template($type);
             $item['target_path'] = \Pafish\Services\Permalinks::path($type, [
                 'id' => $type === 'post' ? $item['post_id'] : $item['page_id'],
                 'slug' => $item['post_slug'],
                 'published_at' => $item['post_published_at'] ?? null,
                 'created_at' => $item['post_created_at'] ?? null,
-            ]);
+            ], $templates[$type]);
         }
         unset($item);
         $postTitle = '';
@@ -98,7 +112,7 @@ final class CommentsController extends AdminController
             'page' => $page,
             'pages' => $pages,
             'per' => $perPage,
-            'statusCounts' => $this->statusCounts($postId),
+            'statusCounts' => $counts,
             'postId' => $postId,
             'postTitle' => $postTitle,
             'search' => $search,
@@ -191,7 +205,7 @@ final class CommentsController extends AdminController
         $ip = trim((string) ($request->getParsedBody()['ip'] ?? ''));
         if ($ip === '') return $this->json($response, ['error'=>t('admin.invalid_parameters')], 400);
         $scope = $this->editorScope();
-        $ids = DB::fetchAll('SELECT c.id FROM comments c LEFT JOIN posts scope_post ON scope_post.id=c.post_id WHERE c.ip=?' . $scope['sql'], array_merge([$ip], $scope['params']));
+        $ids = DB::fetchAll('SELECT c.id FROM comments c LEFT JOIN posts p ON p.id=c.post_id WHERE c.ip=?' . $scope['sql'], array_merge([$ip], $scope['params']));
         try {
             $events = $ids === [] ? [] : \Pafish\Services\Comments::delete(array_column($ids, 'id'));
             \Pafish\Services\Comments::emit($events);
@@ -237,30 +251,11 @@ final class CommentsController extends AdminController
         return $this->json($response, ['ok' => true]);
     }
 
-    /** 各状态筛选项计数。 */
-    private function statusCounts(int $postId = 0): array
-    {
-        $out = [];
-        $scope = $this->editorScope();
-        $postFilter = $postId > 0 ? ' AND c.post_id = ?' : '';
-        $postParams = $postId > 0 ? [$postId] : [];
-        $rows = DB::fetchAll('SELECT c.status, COUNT(*) AS n FROM comments c LEFT JOIN posts scope_post ON scope_post.id = c.post_id WHERE 1=1' . $postFilter . $scope['sql'] . ' GROUP BY c.status', array_merge($postParams, $scope['params']));
-        foreach (self::STATUSES as $s) {
-            $out[$s] = 0;
-        }
-        foreach ($rows as $r) {
-            if (isset($out[$r['status']])) {
-                $out[$r['status']] = (int) $r['n'];
-            }
-        }
-        return $out;
-    }
-
     /** 编辑只能管理自己文章下的评论；管理员也能管理页面评论。 */
     private function editorScope(): array
     {
         if (Auth::isAdmin()) return ['sql' => '', 'params' => []];
-        return ['sql' => ' AND c.page_id IS NULL AND scope_post.author_id = ?', 'params' => [(int) Auth::id()]];
+        return ['sql' => ' AND c.page_id IS NULL AND p.author_id = ?', 'params' => [(int) Auth::id()]];
     }
 
 }

@@ -51,13 +51,20 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.media_library')) ?></h1>
-      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $total ?> <?= e(t('admin.media_files')) ?></p>
+      <p class="admin-page-sub"><?= (int) $total ?> <?= e(t('admin.media_files')) ?></p>
     </div>
     <div class="admin-head-actions">
 <button type="button" class="btn btn-outline" id="btnAddExternal" title="<?= e(t('admin.add_external_resource')) ?>" aria-label="<?= e(t('admin.add_external_resource')) ?>"><?= admin_icon('link', 15) ?><span><?= e(t('admin.add_external_resource')) ?></span></button>
 <button type="button" class="btn btn-primary" id="btnUploadMedia"><?= admin_icon('upload', 15) ?><span id="btnUploadLabel"><?= e(t('admin.upload_media')) ?></span></button>
 <?php if ($canRebuildReferences ?? false): ?>
-      <button type="button" class="btn btn-ghost" id="btnRebuildReferences"><?= e(t('admin.rebuild_media_references')) ?></button>
+      <?php /* 重建引用是低频维护动作，和「上传/外部地址」并排会稀释主操作；
+               收进「更多」，只有引用尚未建立时才在页面上单独提示（见下方 status）。 */ ?>
+      <details class="admin-media-maintenance">
+        <summary class="btn btn-ghost" aria-label="<?= e(t('admin.more_actions')) ?>"><?= e(t('admin.more_actions')) ?></summary>
+        <div class="admin-media-maintenance-menu">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRebuildReferences"><?= e(t('admin.rebuild_media_references')) ?></button>
+        </div>
+      </details>
 <?php endif; ?>
 </div>
   </div>
@@ -70,6 +77,9 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
       <input type="search" class="input admin-media-search" id="mediaQ" aria-label="<?= e(t('admin.search_filenames')) ?>" placeholder="<?= e(t('admin.search_filenames')) ?>" value="<?= e($q) ?>" autocomplete="off">
       <input type="date" class="input admin-media-date" id="mediaDate" value="<?= e($date) ?>" title="<?= e(t('admin.filter_by_date')) ?>" aria-label="<?= e(t('admin.filter_by_date')) ?>">
     </div>
+    <button class="admin-icon-btn media-filter-toggle" type="button" aria-label="<?= e(t('admin.filter')) ?>" aria-expanded="<?= $date !== '' || $type !== '' ? 'true' : 'false' ?>" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
+    </button>
     <div class="admin-media-filters">
       <?php foreach ($filters as $val => $label): ?>
         <a class="admin-media-filter <?= $type === $val ? 'active' : '' ?>" href="<?= e($pageUrl(1, $val, (int) ($per ?? 48))) ?>"><?= e($label) ?></a>
@@ -121,7 +131,7 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
             <p class="admin-media-name" title="<?= e($u['original_name']) ?>"><?= e($u['original_name']) ?></p>
             <p class="admin-media-meta">
               <?php if ($u['width'] !== null && $u['height'] !== null): ?><?= (int) $u['width'] ?>×<?= (int) $u['height'] ?> · <?php endif; ?>
-              <?= $formatSize((int) $u['size']) ?> · <?= e(format_date($u['created_at'], 'yyyy-MM-dd HH:mm')) ?> <?= e(t('admin.references')) ?> <?= (int) ($u['usage_count'] ?? 0) ?> <?= e(t('admin.times')) ?>
+              <?= $formatSize((int) $u['size']) ?><span class="media-extra"><?= e(format_date($u['created_at'], 'yyyy-MM-dd HH:mm')) ?> <?= e(t('admin.references')) ?> <?= (int) ($u['usage_count'] ?? 0) ?> <?= e(t('admin.times')) ?></span>
             </p>
             <div class="admin-media-ops">
               <button type="button" class="admin-icon-btn" data-copy-url="<?= e(absolute_url($u['url'])) ?>" title="<?= e(t('admin.copy_full_url_including_domain')) ?>"><?= admin_icon('copy', 14) ?></button>

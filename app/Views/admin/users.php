@@ -2,7 +2,6 @@
 $users = $users ?? [];
 $me = $me ?? [];
 $meId = (int) ($me['id'] ?? 0);
-$pointsEnabled = !empty($pointsEnabled);
 $total = (int) ($total ?? count($users));
 $page = max(1, (int) ($page ?? 1));
 $pages = max(1, (int) ($pages ?? 1));
@@ -26,9 +25,9 @@ $roleLabel = static function (string $role): string {
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.users')) ?></h1>
-      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= $total ?> <?= e(t('admin.users_887811')) ?></p>
+      <p class="admin-page-sub"><?= (int) $total ?> <?= e(t('admin.users_887811')) ?></p>
     </div>
-    <div class="admin-head-actions"><button type="button" class="btn btn-primary" id="adminUserCreateOpen"><?= admin_icon('plus', 15) ?><span><?= e(t('admin.new_user')) ?></span></button></div>
+    <div class="admin-head-actions"><?php if ($users !== []): ?><button type="button" class="btn btn-ghost list-select" data-cancel="<?= e(t('common.cancel')) ?>" aria-pressed="false" hidden><?= e(t('admin.select_rows')) ?></button><?php endif; ?><button type="button" class="btn btn-primary" id="adminUserCreateOpen"><?= admin_icon('plus', 15) ?><span><?= e(t('admin.new_user')) ?></span></button></div>
   </div>
 
   <form class="admin-list-toolbar admin-list-filter-form admin-user-filter-form" action="<?= e(url_to('/admin/users')) ?>" method="get" role="search">
@@ -64,10 +63,10 @@ $roleLabel = static function (string $role): string {
     </div>
   <?php else: ?>
     <div class="admin-table-wrap admin-user-table-wrap">
-      <table class="admin-table admin-user-table admin-mobile-table">
+      <table class="admin-table admin-user-table">
         <thead>
           <tr>
-            <th class="admin-user-check-col"><input type="checkbox" id="adminUsersCheckAll" aria-label="<?= e(t('admin.select_all_users')) ?>"></th>
+            <th class="admin-user-check-col"><label><input type="checkbox" id="adminUsersCheckAll" aria-label="<?= e(t('admin.select_all_users')) ?>"><span class="user-select-caption"><?= e(t('admin.select_all_on_this_page')) ?></span></label></th>
             <th><?= e(t('common.user')) ?></th>
             <th class="admin-user-role-col admin-table-secondary"><?= e(t('admin.role')) ?></th>
             <th class="admin-user-content-col"><?= e(t('common.post')) ?></th>
@@ -108,6 +107,10 @@ $roleLabel = static function (string $role): string {
               <td class="admin-list-date admin-table-secondary" data-label="<?= e(t('admin.last_active')) ?>"><span title="<?= e((string) ($u['last_active_at'] ?? t('admin.no_records_4f9ba2'))) ?>"><?= !empty($u['last_active_at']) ? e(date('Y-m-d', strtotime((string) $u['last_active_at']))) : t('admin.no_records_4f9ba2') ?></span></td>
               <td data-label="<?= e(t('common.actions')) ?>" class="admin-col-ops">
                 <div class="admin-user-ops">
+                  <div class="user-facts">
+                    <a href="<?= e(url_to('/admin/posts') . (str_contains(url_to('/admin/posts'), '?') ? '&' : '?') . 'author=' . $uid) ?>"><?= e(t('common.post')) ?> · <?= (int) $u['post_count'] ?></a><br>
+                    <?= e(t('admin.last_active')) ?> · <?= e($u['last_active_at'] ?: t('admin.no_records_4f9ba2')) ?>
+                  </div>
                   <a class="admin-icon-btn" href="<?= e(url_to('/admin/users/' . $uid . '/edit')) ?>" title="<?= e(t('admin.edit_user')) ?>" aria-label="<?= e(t('admin.edit_user')) ?>"><?= admin_icon('edit', 15) ?></a>
                   <?php if (!$isMe && !$isFounder): ?>
                     <?php if ($disabled): ?>
@@ -244,7 +247,10 @@ $roleLabel = static function (string $role): string {
     var ids = selectedIds();
     if (batchBar) batchBar.hidden = ids.length === 0;
     if (batchCount) batchCount.textContent = ids.length;
-    if (bulkSelect) bulkSelect.disabled = ids.length === 0;
+    if (bulkSelect && bulkSelect.disabled !== (ids.length === 0)) {
+      bulkSelect.disabled = ids.length === 0;
+      bulkSelect.dispatchEvent(new Event('pafish:control-sync'));
+    }
     if (checkAll) {
       checkAll.checked = ids.length > 0 && ids.length === checks.filter(function (box) { return !box.disabled; }).length;
       checkAll.indeterminate = ids.length > 0 && !checkAll.checked;

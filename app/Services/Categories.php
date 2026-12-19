@@ -28,14 +28,11 @@ final class Categories
             $byParent[(int) ($row['parent_id'] ?? 0)][] = $row;
         }
 
-        // 排除子树收集（excludeId 及其全部后代）
-        $excluded = $excludeId > 0 ? self::descendants($rows, $excludeId) : [];
-        $excluded[$excludeId] = true;
-
+        // 跳过根节点后，深度优先遍历自然不会进入其子树。
         $flat = [];
-        $walk = function (int $parentId, int $depth) use (&$walk, &$flat, $byParent, $excluded): void {
+        $walk = function (int $parentId, int $depth) use (&$walk, &$flat, $byParent, $excludeId): void {
             foreach ($byParent[$parentId] ?? [] as $row) {
-                if (isset($excluded[(int) $row['id']])) {
+                if ((int) $row['id'] === $excludeId) {
                     continue;
                 }
                 $row['depth'] = $depth;
@@ -56,8 +53,8 @@ final class Categories
         }
         $ids = [$rootId => true];
         $queue = [$rootId];
-        while ($queue !== []) {
-            $pid = array_shift($queue);
+        for ($i = 0; isset($queue[$i]); $i++) {
+            $pid = $queue[$i];
             foreach ($byParent[$pid] ?? [] as $cid) {
                 if (!isset($ids[$cid])) {
                     $ids[$cid] = true;

@@ -37,24 +37,31 @@ $formatSize = static fn (int $size): string => $size < 1048576
   </form>
   <div class="admin-table-wrap" role="region" aria-label="<?= e(t('admin.extension_tables_scroll_horizontally')) ?>" tabindex="0">
     <table class="admin-table">
-      <thead><tr><th><?= e(t('admin.table')) ?></th><th><?= e(t('admin.owner_extension')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('admin.estimated_rows')) ?></th><th><?= e(t('admin.storage')) ?></th><th><?= e(t('admin.core_uninstall_behavior')) ?></th></tr></thead>
+      <thead><tr><th><?= e(t('admin.table')) ?></th><th><?= e(t('admin.owner_extension')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-table-secondary"><?= e(t('admin.estimated_rows')) ?></th><th class="admin-table-secondary"><?= e(t('admin.storage')) ?></th><th class="admin-table-secondary"><?= e(t('admin.core_uninstall_behavior')) ?></th></tr></thead>
       <tbody>
       <?php if ($tables === []): ?>
         <tr><td colspan="6" class="admin-empty"><?= e(t('admin.no_matching_tables')) ?><a href="<?= e(url_to('/admin/plugins')) ?>"><?= e(t('admin.view_plugin')) ?></a></td></tr>
       <?php endif; ?>
       <?php foreach ($tables as $table): ?>
         <tr>
-          <td><code><?= e($table['table']) ?></code></td>
+          <td><code><?= e($table['table']) ?></code>
+            <div class="admin-table-mobile-meta">
+              <?php foreach ($table['statuses'] as $status): ?><span class="admin-extension-data-status"><?= e($labels[$status]) ?></span><?php endforeach; ?>
+              <span><?= e(t('admin.estimated_rows')) ?> <?= $table['rows'] === null ? '—' : number_format($table['rows']) ?></span>
+              <span><?= e(t('admin.storage')) ?> <?= $table['bytes'] === null ? '—' : e($formatSize($table['bytes'])) ?></span>
+              <span class="admin-table-mobile-stats"><?= $table['cleanup'] ? t('admin.retained_by_default_removed_when_delete_data_is') : t('admin.manual_review_required_never_removed_automatically') ?></span>
+            </div>
+          </td>
           <td>
             <?php if ($table['identity'] !== null): ?>
               <span><?= e($table['title']) ?></span>
               <small class="admin-muted"><?= $table['identity']['kind'] === 'plugin' ? t('admin.plugin_76fcd7') : t('admin.theme_e848dd') ?> · <?= e($table['identity']['name']) ?></small>
             <?php else: ?><?= e(t('admin.needs_review_29ab4b')) ?><?php endif; ?>
           </td>
-          <td><?php foreach ($table['statuses'] as $status): ?><span class="admin-extension-data-status"><?= e($labels[$status]) ?></span><?php endforeach; ?></td>
-          <td class="admin-extension-data-number"><?= $table['rows'] === null ? '—' : number_format($table['rows']) ?></td>
-          <td class="admin-extension-data-number"><?= $table['bytes'] === null ? '—' : e($formatSize($table['bytes'])) ?></td>
-          <td><?= $table['cleanup'] ? t('admin.retained_by_default_removed_when_delete_data_is') : t('admin.manual_review_required_never_removed_automatically') ?></td>
+          <td class="admin-table-secondary"><?php foreach ($table['statuses'] as $status): ?><span class="admin-extension-data-status"><?= e($labels[$status]) ?></span><?php endforeach; ?></td>
+          <td class="admin-table-secondary admin-extension-data-number"><?= $table['rows'] === null ? '—' : number_format($table['rows']) ?></td>
+          <td class="admin-table-secondary admin-extension-data-number"><?= $table['bytes'] === null ? '—' : e($formatSize($table['bytes'])) ?></td>
+          <td class="admin-table-secondary"><?= $table['cleanup'] ? t('admin.retained_by_default_removed_when_delete_data_is') : t('admin.manual_review_required_never_removed_automatically') ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

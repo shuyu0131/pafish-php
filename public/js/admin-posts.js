@@ -1,44 +1,85 @@
 (function () {
   "use strict";
 
-  var statusTabs = document.querySelector('.admin-posts-list .admin-status-tabs');
-  var activeTab = statusTabs && statusTabs.querySelector('[aria-current="page"]');
-  if (activeTab) {
-    var tabBounds = activeTab.getBoundingClientRect();
-    var tabsBounds = statusTabs.getBoundingClientRect();
-    if (tabBounds.right > tabsBounds.right) statusTabs.scrollLeft += tabBounds.right - tabsBounds.right;
-    else if (tabBounds.left < tabsBounds.left) statusTabs.scrollLeft -= tabsBounds.left - tabBounds.left;
-  }
+  const root = document.querySelector('.admin-posts-list');
+  const statusTabs = root.querySelector('.admin-status-tabs');
+  const query = root.querySelector('.post-query');
+  const sheet = root.querySelector('#postFilters');
+  const expand = query.querySelector('.post-expand');
+  const batchToggle = root.querySelector('.post-batch-toggle');
+  const phone = matchMedia('(max-width: 767px)');
 
-  function currentParams() {
-    return new URLSearchParams(location.search);
-  }
-  function buildUrl(patch, options) {
-    var p = currentParams();
-    for (var k in patch) {
-      if (Object.prototype.hasOwnProperty.call(patch, k)) {
-        var v = patch[k];
-        if (v === undefined || v === "" || v === null) p.delete(k);
-        else p.set(k, v);
-      }
-    }
-    var s = p.toString();
-    return s ? "/admin/posts?" + s : "/admin/posts";
-  }
-
-  document.querySelectorAll(".admin-filter-select[data-filter-url]").forEach(function (sel) {
-    sel.addEventListener("change", function () {
-      var key = sel.dataset.filterUrl;
-      var v = sel.value;
-      var patch = {};
-      patch[key] = v === "" ? undefined : v;
-      patch.page = undefined;
-      location.href = buildUrl(patch);
+  function destination(key, value) {
+    const url = new URL(query.action);
+    const fields = new URLSearchParams(new FormData(query));
+    if (key) fields.set(key, value);
+    fields.forEach((item, name) => {
+      if (item && !(name === 'sort' && item === 'latest')) url.searchParams.set(name, item);
     });
+    return url;
+  }
+  query.addEventListener('submit', event => {
+    event.preventDefault();
+    location.assign(destination());
+  });
+  query.querySelectorAll('select').forEach(select => {
+    select.addEventListener('change', () => location.assign(destination()));
+  });
+  if (typeof sheet.showModal === 'function') {
+    root.classList.add('has-sheet');
+    root.querySelector('.post-choices').hidden = false;
+    root.querySelectorAll('[data-pick]').forEach(button => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.pick;
+        const body = sheet.querySelector('.filter-body');
+        body.replaceChildren();
+        sheet.querySelector('h2').textContent = button.dataset.title;
+        const choices = key === 'status' ? statusTabs.querySelectorAll('a') : query.elements[key].options;
+        for (const option of choices) {
+          const link = document.createElement('a');
+          const value = key === 'status' ? new URL(option.href).searchParams.get('status') || '' : option.value;
+          link.href = destination(key, value);
+          if (key === 'status' && value) link.append(...option.cloneNode(true).childNodes);
+          else if (key === 'status') link.textContent = button.dataset.all;
+          else link.textContent = option.textContent;
+          if (query.elements[key].value === value) link.setAttribute('aria-current', 'true');
+          body.append(link);
+        }
+        sheet.showModal();
+        body.scrollTop = 0;
+        const selected = body.querySelector('[aria-current]');
+        selected?.focus({preventScroll:true});
+        selected?.scrollIntoView({block:'nearest'});
+      });
+    });
+    sheet.querySelector('[data-close-filters]').onclick = () => sheet.close();
+    sheet.addEventListener('click', e => {
+      if (e.target === sheet && e.clientY < sheet.getBoundingClientRect().top) sheet.close();
+    });
+    phone.addEventListener('change', () => { if (sheet.open) sheet.close(); });
+  }
+
+  function collapse(closed) {
+    root.classList.toggle('filters-closed', closed);
+    expand.setAttribute('aria-expanded', String(!closed));
+    expand.querySelector('span').textContent = closed ? expand.dataset.expand : expand.dataset.collapse;
+    try { sessionStorage.setItem('pafish.posts.fold', String(closed)); } catch {}
+  }
+  try { collapse(sessionStorage.getItem('pafish.posts.fold') !== 'false'); } catch {}
+  expand.hidden = false;
+  expand.addEventListener('click', () => collapse(!root.classList.contains('filters-closed')));
+
+  batchToggle.hidden = !root.querySelector('.admin-row-check');
+  batchToggle.addEventListener('click', () => {
+    if (root.classList.contains('selecting')) clearSelection();
+    else {
+      root.classList.add('selecting');
+      batchToggle.setAttribute('aria-pressed', 'true');
+    }
   });
 
   var batchBar = document.querySelector(".admin-batch-bar");
-  var allCheck = document.getElementById("adminCheckAll");
+  const pageChecks = root.querySelectorAll('#adminCheckAll, #postSelectPage');
   var rowChecks = Array.prototype.slice.call(document.querySelectorAll(".admin-row-check"));
   var countEl = batchBar ? batchBar.querySelector(".admin-batch-count-number") : null;
   var opSelect = batchBar ? batchBar.querySelector(".admin-batch-op") : null;
@@ -70,28 +111,27 @@
       var trigger = wrapper && wrapper.querySelector(".admin-control-trigger");
       if (trigger) trigger.disabled = control.disabled;
     });
-    if (allCheck) {
-      var some = rowChecks.some(function (c) { return c.checked; });
-      var all = some && rowChecks.every(function (c) { return c.checked; });
-      allCheck.checked = all;
-      allCheck.indeterminate = some && !all;
-    }
+    pageChecks.forEach(allCheck => {
+      allCheck.checked = n > 0 && n === rowChecks.length;
+      allCheck.indeterminate = n > 0 && n < rowChecks.length;
+    });
   }
   if (opSelect) opSelect.addEventListener("change", updateBatchBar);
   rowChecks.forEach(function (c) { c.addEventListener("change", updateBatchBar); });
-  if (allCheck) {
+  pageChecks.forEach(allCheck => {
     allCheck.addEventListener("change", function () {
       rowChecks.forEach(function (c) { c.checked = allCheck.checked; });
       updateBatchBar();
     });
+  });
+  function clearSelection() {
+    root.classList.remove('selecting');
+    batchToggle.setAttribute('aria-pressed', 'false');
+    rowChecks.forEach(function (c) { c.checked = false; });
+    updateBatchBar();
   }
-  var clearBtn = batchBar ? batchBar.querySelector("[data-batch-clear]") : null;
-  if (clearBtn) {
-    clearBtn.addEventListener("click", function () {
-      rowChecks.forEach(function (c) { c.checked = false; });
-      updateBatchBar();
-    });
-  }
+  root.querySelector('[data-exit-selection]').addEventListener('click', clearSelection);
+  batchBar.querySelector('[data-batch-clear]').addEventListener('click', clearSelection);
   updateBatchBar();
 
   if (batchBar) {

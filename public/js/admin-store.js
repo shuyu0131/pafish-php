@@ -153,9 +153,23 @@
     content.dispatchEvent(new CustomEvent('pafish:controls-init', { bubbles: true }));
   }
 
+  // 仅在用户仍停留于商店时重试。后台标签页恢复可见后再检查。
+  var retryTimer;
+  var retryDue = 0;
+  function scheduleRetry(seconds) {
+    clearTimeout(retryTimer);
+    retryDue = seconds > 0 ? Date.now() + seconds * 1000 : 0;
+    if (retryDue) retryTimer = setTimeout(retryIfVisible, seconds * 1000);
+  }
+  function retryIfVisible() {
+    if (retryDue && !document.hidden && Date.now() >= retryDue) refreshCatalogue(false);
+  }
+  document.addEventListener('visibilitychange', retryIfVisible);
+
   function refreshCatalogue(force) {
     if (loading) return;
     loading = true;
+    scheduleRetry(0);
     var status = document.getElementById('storeLoading');
     if (status) status.hidden = false;
     var refresh = content.querySelector('#storeRefresh');
@@ -188,6 +202,7 @@
           if (selection !== null && next.type === 'search') next.setSelectionRange(selection, selection);
         }
       }
+      scheduleRetry(Number(result.retryAfter));
       if (force && !result.notice) showToast(window.pafishT('js.official_app_catalogue_refreshed'));
     }).catch(function (error) {
       showToast(error.message || window.pafishT('js.store_refresh_failed'), 'error');
@@ -306,5 +321,7 @@
   initializeContent();
   if (root.dataset.needsRefresh === '1') {
     requestAnimationFrame(function () { requestAnimationFrame(function () { refreshCatalogue(false); }); });
+  } else {
+    scheduleRetry(Number(root.dataset.retryAfter));
   }
 })();

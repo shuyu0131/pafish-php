@@ -6,8 +6,8 @@ $hidden = count(array_filter($items, static fn (array $item): bool => (int) $ite
 <div class="admin-stack admin-detail-page admin-nav-page">
   <div class="admin-page-head">
     <div>
-      <h1 class="admin-h1"><?= e((string) ($selectedMenu['name'] ?? t('admin.navigation_menus'))) ?></h1>
-      <p class="admin-page-sub"><?= !empty($selectedMenu['is_primary']) ? t('admin.theme_default_menu') : t('admin.separate_menu_group') ?> <?= e(t('admin.total_0e9fac')) ?> <?= $count ?> <?= e(t('admin.items_including_hidden_46c3df')) ?> <?= $hidden ?> <?= e(t('admin.items_64728a')) ?></p>
+      <h1 class="admin-h1"><?= e(t('admin.navigation_menus')) ?></h1>
+      <p class="admin-page-sub"><?= $count ?> <?= e(t('admin.items_64728a')) ?><?php if ($hidden > 0): ?> · <?= e(t('admin.hidden')) ?> <?= $hidden ?><?php endif; ?></p>
     </div>
     <button type="button" class="btn btn-primary" data-entity-new="navModal"><?= admin_icon('plus', 15) ?><?= e(t('admin.add_menu_item')) ?></button>
   </div>
@@ -34,8 +34,8 @@ $hidden = count(array_filter($items, static fn (array $item): bool => (int) $ite
     <div class="admin-empty-list card"><?= admin_icon('menu', 32) ?><p><?= e(t('admin.no_menu_items_yet')) ?></p></div>
   <?php else: ?>
     <div class="admin-table-wrap admin-order-table-wrap">
-      <table class="admin-table admin-order-table admin-mobile-table">
-        <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('admin.url')) ?></th><th><?= e(t('common.status')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead>
+      <table class="admin-table admin-order-table">
+        <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('admin.url')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead>
         <tbody>
           <?php foreach ($items as $item): ?>
             <tr class="admin-list-row" data-id="<?= (int) $item['id'] ?>"
@@ -46,12 +46,17 @@ $hidden = count(array_filter($items, static fn (array $item): bool => (int) $ite
                 data-label="<?= e($item['label']) ?>" data-url="<?= e($item['url']) ?>"
                 data-external="<?= (int) $item['is_external'] ?>">
               <td data-label="<?= e(t('common.name')) ?>">
+                <span class="list-symbol" aria-hidden="true"><?= admin_icon('menu', 18) ?></span>
                 <?php if ((int) $item['depth'] > 0): ?><span class="admin-tree-indent" style="width:<?= (int) $item['depth'] * 18 ?>px" aria-hidden="true"></span><span class="admin-tree-branch" aria-hidden="true">└</span><?php endif; ?>
                 <span class="admin-list-name"><?= e($item['label']) ?></span>
-                <?php if (($item['type'] ?? '') !== 'link' && ($item['type'] ?? '') !== 'group'): ?> <span class="badge badge-accent"><?= e(['home'=>t('admin.home'),'archive'=>t('admin.archives'),'search'=>t('common.search'),'category'=>t('common.category'),'page'=>t('common.page'),'post'=>t('common.post'),'tag'=>t('common.tags')][$item['type']] ?? t('admin.content')) ?></span><?php elseif (($item['type'] ?? '') === 'group'): ?> <span class="badge"><?= e(t('admin.group')) ?></span><?php endif; ?>
+                <?php if (($item['type'] ?? '') !== 'link' && ($item['type'] ?? '') !== 'group'): ?> <span class="badge badge-accent"><?= e(['home'=>t('admin.home'),'archive'=>t('admin.archives'),'search'=>t('common.search'),'category'=>t('common.category'),'page'=>t('admin.page'),'post'=>t('common.post'),'tag'=>t('common.tags')][$item['type']] ?? t('admin.content')) ?></span><?php elseif (($item['type'] ?? '') === 'group'): ?> <span class="badge"><?= e(t('admin.group')) ?></span><?php endif; ?>
+                <div class="admin-table-mobile-meta">
+                  <span><?= (int) $item['visible'] === 0 ? t('admin.hidden') : t('admin.visible') ?></span>
+                  <?php if ((int) $item['is_external'] === 1): ?><span><?= e(t('admin.external')) ?></span><?php endif; ?>
+                </div>
               </td>
               <td data-label="<?= e(t('admin.url')) ?>"><div class="admin-muted"><?php if ((string) $item['url'] !== ''): ?><a href="<?= e(nav_href($item['url'], (int) $item['is_external'] === 1)) ?>" <?= (int) $item['is_external'] === 1 ? 'target="_blank" rel="noopener noreferrer"' : '' ?>><?= e($item['url']) ?></a><?php else: ?>—<?php endif; ?></div></td>
-              <td data-label="<?= e(t('common.status')) ?>">
+              <td data-label="<?= e(t('common.status')) ?>" class="admin-table-secondary">
                 <?= (int) $item['visible'] === 0 ? ('<span class="badge badge-danger">' . e(t('admin.hidden')) . '</span>') : ('<span class="badge">' . e(t('admin.visible')) . '</span>') ?>
                 <?php if ((int) $item['is_external'] === 1): ?> <span class="badge badge-accent"><?= admin_icon('external-link', 11) ?> <?= e(t('admin.external')) ?></span><?php endif; ?>
               </td>

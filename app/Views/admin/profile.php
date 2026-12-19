@@ -22,7 +22,7 @@ $avatar = \Pafish\Http\Comments::avatarUrl($me['avatar_url'] ?? null, (string) (
     <form id="profileForm" class="admin-form-grid" method="post" action="<?= e(url_to('/admin/profile/save')) ?>" novalidate>
       <?= csrf_field() ?>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.avatar')) ?></span>
+        <label class="label" for="avatarUrl"><?= e(t('admin.avatar')) ?></label>
         <div class="admin-avatar-edit">
           <img class="admin-avatar-preview" id="avatarPreview" src="<?= e($avatar) ?>" alt="" width="64" height="64">
           <div class="admin-avatar-edit-actions">
@@ -35,23 +35,23 @@ $avatar = \Pafish\Http\Comments::avatarUrl($me['avatar_url'] ?? null, (string) (
         <p class="admin-field-hint"><?= e(t('admin.leave_blank_to_use_the_default_avatar')) ?></p>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.display_name')) ?></span>
-        <input class="input" type="text" name="nickname" value="<?= e((string) ($me['nickname'] ?? '')) ?>" maxlength="50" placeholder="<?= e(t('admin.leave_blank_to_display_the_username')) ?>">
+        <label class="label" for="profileNickname"><?= e(t('admin.display_name')) ?></label>
+        <input class="input" type="text" id="profileNickname" name="nickname" value="<?= e((string) ($me['nickname'] ?? '')) ?>" maxlength="50" placeholder="<?= e(t('admin.leave_blank_to_display_the_username')) ?>">
         <p class="admin-field-hint"><?= e(t('admin.shown_in_the_admin_interface_and_comments_leave')) ?></p>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.username_sign_in_name')) ?></span>
-        <input class="input" type="text" name="username" value="<?= e((string) ($me['username'] ?? '')) ?>" maxlength="50" required>
+        <label class="label" for="profileUsername"><?= e(t('admin.username_sign_in_name')) ?></label>
+        <input class="input" type="text" id="profileUsername" name="username" value="<?= e((string) ($me['username'] ?? '')) ?>" maxlength="50" required>
         <p class="admin-field-hint"><?= e(t('admin.2_50_characters_chinese_characters_letters_numbers_underscores')) ?></p>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.email')) ?></span>
-        <input class="input" type="email" name="email" value="<?= e((string) ($me['email'] ?? '')) ?>" maxlength="255" required>
+        <label class="label" for="profileEmail"><?= e(t('admin.email')) ?></label>
+        <input class="input" type="email" id="profileEmail" name="email" value="<?= e((string) ($me['email'] ?? '')) ?>" maxlength="255" required>
         <p class="admin-field-hint"><?= e(t('admin.used_for_password_recovery_and_comment_notifications')) ?></p>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.current_password')) ?></span>
-        <input class="input" type="password" name="current_password" autocomplete="current-password">
+        <label class="label" for="profileCurrentPassword"><?= e(t('admin.current_password')) ?></label>
+        <input class="input" type="password" id="profileCurrentPassword" name="current_password" autocomplete="current-password">
         <p class="admin-field-hint"><?= e(t('admin.required_when_changing_your_username_or_email')) ?></p>
       </div>
       <div class="admin-form-actions">
@@ -67,16 +67,16 @@ $avatar = \Pafish\Http\Comments::avatarUrl($me['avatar_url'] ?? null, (string) (
     <form id="passwordForm" class="admin-form-grid" method="post" action="<?= e(url_to('/admin/profile/password')) ?>" novalidate>
       <?= csrf_field() ?>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.current_password')) ?></span>
-        <input class="input" type="password" name="current_password" placeholder="••••••••" autocomplete="current-password" minlength="6" required>
+        <label class="label" for="passwordCurrent"><?= e(t('admin.current_password')) ?></label>
+        <input class="input" type="password" id="passwordCurrent" name="current_password" placeholder="••••••••" autocomplete="current-password" minlength="6" required>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.new_password')) ?></span>
-        <input class="input" type="password" name="new_password" placeholder="••••••••" autocomplete="new-password" minlength="6" required>
+        <label class="label" for="passwordNew"><?= e(t('admin.new_password')) ?></label>
+        <input class="input" type="password" id="passwordNew" name="new_password" placeholder="••••••••" autocomplete="new-password" minlength="6" required>
       </div>
       <div class="admin-field">
-        <span class="label"><?= e(t('admin.confirm_new_password')) ?></span>
-        <input class="input" type="password" name="confirm_password" placeholder="••••••••" autocomplete="new-password" minlength="6" required>
+        <label class="label" for="passwordConfirm"><?= e(t('admin.confirm_new_password')) ?></label>
+        <input class="input" type="password" id="passwordConfirm" name="confirm_password" placeholder="••••••••" autocomplete="new-password" minlength="6" required>
       </div>
       <div class="admin-form-actions">
         <p class="admin-editor-error" id="passwordError" hidden></p>

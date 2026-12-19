@@ -9,7 +9,7 @@
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.pages')) ?></h1>
-      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $total ?> <?= e(t('admin.pages_375d9f')) ?></p>
+      <p class="admin-page-sub"><?= (int) $total ?> <?= e(t('admin.pages_375d9f')) ?></p>
     </div>
     <div class="admin-head-actions"><a class="btn btn-primary" href="<?= e(url_to('/admin/pages/new')) ?>"><?= admin_icon('file-plus', 15) ?><span><?= e(t('admin.new_page')) ?></span></a></div>
   </div>
@@ -21,12 +21,12 @@
       <option value="PUBLISHED"<?= ($filters['status'] ?? '') === 'PUBLISHED' ? ' selected' : '' ?>><?= e(t('admin.published')) ?></option>
       <option value="DRAFT"<?= ($filters['status'] ?? '') === 'DRAFT' ? ' selected' : '' ?>><?= e(t('admin.draft')) ?></option>
     </select>
-    <button class="btn btn-primary" type="submit"><?= e(t('admin.filter')) ?></button>
+    <button class="btn btn-primary" type="submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 16) ?><span><?= e(t('admin.filter')) ?></span></button>
     <?php if (($filters['q'] ?? '') !== '' || ($filters['status'] ?? '') !== ''): ?><a class="btn btn-ghost" href="<?= e(url_to('/admin/pages')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
   </form>
 
   <div class="admin-table-wrap">
-    <table class="admin-table admin-pages-table admin-mobile-table">
+    <table class="admin-table admin-pages-table">
       <thead>
         <tr>
           <th><?= e(t('common.title')) ?></th>
@@ -49,6 +49,7 @@
             <?php $isHome = (string) $p['id'] === $homePageId; ?>
             <tr data-page-row="<?= (int) $p['id'] ?>">
               <td class="admin-post-title-cell">
+                <span class="list-symbol" aria-hidden="true"><?= admin_icon('file-text', 18) ?></span>
                 <div class="admin-post-title-line">
                   <?php if ($isHome): ?><span class="badge badge-accent"><?= e(t('admin.home')) ?></span><?php endif; ?>
                   <?php if ($p['status'] !== 'PUBLISHED'): ?><span class="admin-list-status"><?= e(t('admin.draft')) ?></span><?php endif; ?>
@@ -65,6 +66,7 @@
               <td class="admin-page-template admin-table-secondary" data-label="<?= e(t('admin.template')) ?>"><?= e(($templateOptions[$p['template']] ?? $p['template'])) ?></td>
               <td class="admin-list-date admin-table-secondary" data-label="<?= e(t('admin.updated')) ?>"><?= e(format_date($p['updated_at'], 'yyyy-MM-dd')) ?></td>
               <td class="admin-col-ops" data-label="<?= e(t('common.actions')) ?>">
+                <span class="page-state"><?= e($p['status'] === 'PUBLISHED' ? t('admin.published') : t('admin.draft')) ?></span>
                 <div class="admin-row-ops">
                   <?php if ($p['status'] === 'PUBLISHED'): ?>
                     <a class="admin-icon-btn" href="<?= e(content_url('page', $p)) ?>" target="_blank" rel="noopener" title="<?= e(t('admin.view')) ?>"><?= admin_icon('eye', 15) ?></a>

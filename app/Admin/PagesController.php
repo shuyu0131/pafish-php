@@ -73,7 +73,7 @@ final class PagesController extends AdminController
         $totalPages = max(1, (int) ceil($total / $per));
         $page = min($page, $totalPages);
         $items = DB::fetchAll(
-            "SELECT * FROM pages WHERE {$condition} ORDER BY updated_at DESC, id DESC LIMIT {$per} OFFSET " . (($page - 1) * $per),
+            "SELECT id, title, slug, status, template, updated_at FROM pages WHERE {$condition} ORDER BY updated_at DESC, id DESC LIMIT {$per} OFFSET " . (($page - 1) * $per),
             $params
         );
         $response->getBody()->write($this->render('pages', [

@@ -1,7 +1,7 @@
 <?php
 /**
  * 文章编辑器：
- * 正文为主，发布设置分组；保存操作在桌面头部、手机正文之后。
+ * 正文为主，发布设置分组；手机端分步写作与发布，投稿保留原布局。
  * 变量：$post $isEdit $postId $catTree $tags $tagIds $customFields $hasPassword $isScheduled $statusLabel
  *       $coverAuto（这篇是否开启自动取图兜底）$autoCoverUrl（自动取到的图，只作预览）
  */
@@ -54,7 +54,7 @@ $editorData = [
     'uploadUrl' => $editorMediaEnabled ? url_to('/api/upload') : '',
     'uploadsUrl' => $editorMediaEnabled ? url_to('/api/uploads') : '',
     'assetBase' => rtrim(\Pafish\Core\Url::base(), '/') . '/public',
-    'scheduledAt' => ($post['scheduled_at'] ?? '') ? date('Y-m-d\TH:i', strtotime((string) $post['scheduled_at'])) : '',
+    'scheduledAt' => $isScheduled && !empty($post['published_at']) ? date('Y-m-d\TH:i', strtotime((string) $post['published_at'])) : '',
     'categories' => array_map(
         fn ($c) => ['id' => (string) $c['id'], 'name' => (string) $c['name'], 'depth' => (int) $c['depth']],
         $catTree
@@ -63,7 +63,10 @@ $editorData = [
     'hiddenCustomFieldKeys' => $hiddenCustomFieldKeys ?? [],
 ];
 ?>
-<div class="admin-editor admin-editor-workspace">
+<?php if (!$submissionMode): ?>
+<link rel="stylesheet" href="<?= e(asset_url('/css/admin-post-composer.css')) ?>">
+<?php endif; ?>
+<div class="admin-editor admin-editor-workspace<?= $submissionMode ? '' : ' post-composer' ?>">
   <?php if ($submissionMode && $isEdit): ?>
   <div class="admin-submission-status-note"><span class="badge<?= $post['status'] === 'PUBLISHED' ? ' badge-success' : ($post['status'] === 'CHANGES_REQUESTED' ? ' badge-warning' : '') ?>"><?= e($submissionStatusLabel ?? $post['status']) ?></span>
     <?php if ($post['status'] === 'PENDING'): ?><span><?= e(t('admin.submitted_for_review_this_content_stays_private_until')) ?></span>
@@ -82,6 +85,9 @@ $editorData = [
     <input type="hidden" name="slug_auto" id="fSlugAuto" value="<?= !$isEdit && !$submissionMode ? '1' : '0' ?>">
 
     <header class="admin-editor-header">
+      <?php if (!$submissionMode): ?>
+        <a class="post-phone post-back" href="<?= e($editorData['listUrl']) ?>" aria-label="<?= e(t('common.back')) ?>"><?= admin_icon('arrow-left', 20) ?></a>
+      <?php endif; ?>
       <div class="admin-editor-heading">
         <h1 class="admin-h1"><?= $submissionMode ? ($isEdit ? t('admin.edit_submission') : t('admin.write_a_submission')) : ($isEdit ? t('admin.edit_post') : t('admin.new_post')) ?></h1>
         <?php if ($isEdit && !$submissionMode): ?><p class="admin-autosave" data-autosave role="status"><?= e(t('admin.autosave_every_60_seconds')) ?></p><?php endif; ?>
@@ -95,10 +101,14 @@ $editorData = [
             </div>
           </details>
         <?php else: ?>
-          <button type="submit" class="btn btn-outline" data-save="draft"><?= e(t('admin.save_draft')) ?></button>
+          <button type="<?= $submissionMode ? 'submit' : 'button' ?>" class="btn btn-outline" data-save="draft"><?= e(t('admin.save_draft')) ?></button>
+        <?php endif; ?>
+        <?php if (!$submissionMode): ?>
+          <button type="button" class="post-phone btn btn-primary" data-post-next><?= e(t('admin.editor_next')) ?></button>
+          <button type="button" class="post-phone btn btn-primary" data-post-done><?= e(t('admin.done')) ?></button>
         <?php endif; ?>
         <?php if (!$submissionMode || !empty($submissionCanSubmit)): ?>
-          <button type="submit" class="btn btn-primary admin-publish-primary" data-save="publish"><?= $submissionMode ? (!empty($submissionReviewRequired) ? t('admin.submit_for_review') : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_and_publish') : t('admin.publish_post'))) : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_changes') : t('admin.publish_now')) ?></button>
+          <button type="<?= $submissionMode ? 'submit' : 'button' ?>" class="btn btn-primary admin-publish-primary" data-save="publish"><?= $submissionMode ? (!empty($submissionReviewRequired) ? t('admin.submit_for_review') : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_and_publish') : t('admin.publish_post'))) : ($isEdit && $post['status'] === 'PUBLISHED' ? t('admin.save_changes') : t('admin.publish_now')) ?></button>
         <?php else: ?>
           <span class="admin-muted"><?= e(t('admin.submissions_are_closed_you_can_save_a_draft')) ?></span>
         <?php endif; ?>
@@ -131,6 +141,12 @@ $editorData = [
         </div>
         </div>
 
+        <?php if (!$submissionMode): ?>
+        <div class="post-phone post-writing-foot">
+          <button type="button" class="btn btn-ghost" data-post-preview hidden><?= e(t('js.preview')) ?></button>
+          <button type="button" class="btn btn-outline" data-post-settings><?= admin_icon('settings', 16) ?><?= e(t('admin.post_settings')) ?></button>
+        </div>
+        <?php endif; ?>
         <details class="card admin-advanced admin-editor-fields" id="customFieldsDetails"<?= $submissionMode || !$legacyCustomFieldsVisible ? ' hidden' : '' ?>>
           <summary><?= admin_icon('chevron-right', 14) ?><span id="customFieldsTitle"><?= $hasExtensionMeta ? t('admin.legacy_custom_fields') : t('admin.custom_fields') ?></span></summary>
           <section class="admin-advanced-body admin-custom-fields-field" aria-labelledby="customFieldsTitle">
@@ -173,10 +189,17 @@ $editorData = [
 
       <!-- 右列 -->
       <div class="admin-editor-side">
+        <?php if (!$submissionMode): ?>
+        <section class="post-phone post-review">
+          <h2 data-post-title></h2>
+          <div><span><?= e(t('admin.editor_visibility')) ?></span><strong data-post-access></strong></div>
+          <div><span><?= e(t('admin.editor_publish_time')) ?></span><strong data-post-time></strong></div>
+        </section>
+        <?php endif; ?>
         <!-- 设置 -->
         <div class="card admin-form-card admin-settings-card">
           <div class="admin-editor-card-heading">
-            <strong><?= e(t('admin.publishing_settings')) ?></strong>
+            <h3><?= e(t('admin.publishing_settings')) ?></h3>
           </div>
           <div class="admin-field">
             <label class="label" for="catTrigger"><?= e(t('common.category')) ?></label>
@@ -222,7 +245,7 @@ $editorData = [
         </div>
 
         <div class="card admin-form-card admin-editor-cover-card">
-          <h2 class="admin-card-title"><?= e(t('admin.cover_image')) ?></h2>
+          <h3 class="admin-card-title"><?= e(t('admin.cover_image')) ?></h3>
           <button type="button" class="admin-cover-picker" id="btnCoverPicker"<?= $editorMediaEnabled ? '' : ' disabled' ?> data-auto-cover="<?= e($autoCoverUrl ?? '') ?>" aria-label="<?= e(t('admin.choose_or_replace_cover')) ?>">
             <span class="admin-cover-empty" data-cover-empty><?= admin_icon('image', 24) ?><span><?= e(t('admin.choose_cover')) ?></span></span>
             <span class="admin-cover-preview" data-cover-preview hidden><img alt="封面预览"></span>
@@ -246,7 +269,7 @@ $editorData = [
           <details class="admin-advanced">
             <summary>
               <?= admin_icon('chevron', 13) ?>
-              <?= e(t('admin.advanced_options')) ?>
+              <h3><?= e(t('admin.advanced_options')) ?></h3>
             </summary>
             <div class="admin-advanced-body">
               <div class="admin-field">
@@ -321,4 +344,7 @@ window.PAFISH_EDITOR_CSRF = <?= json_encode(\Pafish\Core\Session::csrfToken()) ?
 </script>
 <script src="<?= e(asset_url('/js/admin-markdown-editor.js')) ?>"></script>
 <script src="<?= e(asset_url('/js/admin-editor-host.js')) ?>"></script>
+<?php if (!$submissionMode): ?>
+<script src="<?= e(asset_url('/js/admin-post-composer.js')) ?>"></script>
+<?php endif; ?>
 <script src="<?= e(asset_url('/js/admin-editor.js')) ?>"></script>

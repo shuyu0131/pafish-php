@@ -68,6 +68,14 @@ location / {
 - 接口参考：[设置表单](docs/extension-settings.md) · [模板](docs/theme-templates.md) · [路由](docs/extension-routes.md) · [数据存储](docs/extension-data.md) · [钩子](docs/extension-hooks.md)
 - 更新与接口：[扩展打包](docs/extension-packaging.md) · [开放 API](docs/api.md) · [App 接口](docs/app-api.md)
 
+## 赞助 / Sponsor
+
+<a href="https://www.apophiscode.com"><img src="https://www.apophiscode.com/brand/apophiscode-logo.png" alt="ApophisCode" height="48"></a>
+
+本项目的 AI 能力由 [ApophisCode](https://www.apophiscode.com) 种子计划赞助。ApophisCode 提供稳定的主流大模型 API 接入。
+
+This project is sponsored by the [ApophisCode](https://www.apophiscode.com) Seed Program.
+
 ## 许可证
 
 [MIT](LICENSE)

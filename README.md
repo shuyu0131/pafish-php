@@ -72,9 +72,9 @@ location / {
 
 <a href="https://www.apophiscode.com"><img src="https://www.apophiscode.com/brand/apophiscode-logo.png" alt="ApophisCode" height="48"></a>
 
-本项目的 AI 能力由 [ApophisCode](https://www.apophiscode.com) 种子计划赞助。ApophisCode 提供稳定的主流大模型 API 接入。
+本项目的 AI 能力由 [ApophisCode](https://www.apophiscode.com/sign-up?aff=9Ptv) 种子计划赞助。ApophisCode 提供稳定的主流大模型 API 接入。
 
-This project is sponsored by the [ApophisCode](https://www.apophiscode.com) Seed Program.
+This project is sponsored by the [ApophisCode](https://www.apophiscode.com/sign-up?aff=9Ptv) Seed Program.
 
 ## 许可证
 

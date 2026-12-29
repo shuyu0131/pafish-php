@@ -494,11 +494,11 @@ function inst_seed(PDO $pdo, string $siteName, string $adminUser, string $adminE
     $selPost = $pdo->prepare('SELECT id FROM posts WHERE slug = ?');
     $selPost->execute(['hello-pafish']);
     if ((int) $selPost->fetchColumn() === 0) {
-        $pdo->prepare('INSERT INTO posts (title, slug, excerpt, content, status, published_at, author_id, category_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        $pdo->prepare('INSERT INTO posts (title, slug, excerpt, content, status, published_at, author_id, category_id) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?)')
             ->execute([
                 '你好，纸鱼博客', 'hello-pafish', '这是你的第一篇文章，开始记录和分享吧。',
                 "欢迎使用纸鱼博客！\n\n这是你的第一篇文章。登录后台后，可以编辑或删除它，也可以直接开始写自己的内容。",
-                'PUBLISHED', date('Y-m-d H:i:s'), $adminId, $categoryId,
+                'PUBLISHED', $adminId, $categoryId,
             ]);
         $pdo->prepare('INSERT INTO post_tags (post_id, tag_id) VALUES (?, ?)')->execute([(int) $pdo->lastInsertId(), $tagId]);
     }

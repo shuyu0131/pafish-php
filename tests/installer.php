@@ -105,9 +105,11 @@ try {
         && $settings['site_subtitle'] === '' && $settings['site_description'] === '');
     $check('Default theme and existing runtime policies are initialized', $settings['active_theme'] === 'default'
         && json_decode($settings['active_plugins'], true) === ['sitemap'] && $settings['comments_need_review'] === 'true');
-    $welcome = $pdo->query("SELECT p.id,p.slug,p.status,p.author_id,c.slug AS category_slug,t.slug AS tag_slug
+    $welcome = $pdo->query("SELECT p.id,p.slug,p.status,p.author_id,p.created_at,p.published_at,c.slug AS category_slug,t.slug AS tag_slug
         FROM posts p JOIN categories c ON c.id=p.category_id
         JOIN post_tags pt ON pt.post_id=p.id JOIN tags t ON t.id=pt.tag_id")->fetchAll(PDO::FETCH_ASSOC);
+    $check('Welcome article uses the installation session clock', count($welcome) === 1
+        && $welcome[0]['published_at'] === $welcome[0]['created_at']);
     $check('Exactly one article, category and tag are linked to the administrator', count($welcome) === 1
         && $welcome[0]['slug'] === 'hello-pafish' && $welcome[0]['status'] === 'PUBLISHED'
         && (int) $welcome[0]['author_id'] === (int) $admin['id'] && $welcome[0]['category_slug'] === 'default'
@@ -135,8 +137,10 @@ try {
     require $root . '/vendor/autoload.php';
     require $root . '/app/Core/helpers.php';
     \Pafish\Core\Config::load($temp . '/runtime/config.php');
-    (new ReflectionProperty(\Pafish\Core\DB::class, 'pdo'))->setValue(null, $pdo);
-    date_default_timezone_set('Asia/Shanghai');
+    // Use the normal application connection so its session clock matches the configured timezone.
+    date_default_timezone_set(\Pafish\Core\Config::get('timezone'));
+    if (\Pafish\Core\Config::get('db')['database'] !== $database) throw new RuntimeException('Unexpected installation database');
+    $check('Application connects to the installed database', \Pafish\Core\DB::pdo()->query('SELECT DATABASE()')->fetchColumn() === $database);
     \Pafish\Core\Session::start();
     \Pafish\Core\Url::init('/index.php');
     $check('Fresh default theme boots with minimal content', \Pafish\Services\Theme::boot());

@@ -86,19 +86,7 @@
       return card.dataset.category;
     }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b); });
     if (values.indexOf(categories[kind]) === -1) categories[kind] = '';
-    // The shared select creates its option buttons once. Replace its wrapper
-    // when this type has a different category set, then enhance the new select.
-    var wrapper = select.closest('.admin-select-control');
-    if (wrapper) {
-      wrapper.dispatchEvent(new CustomEvent('pafish:controls-destroy', { bubbles: true }));
-      var replacement = select.cloneNode(false);
-      replacement.classList.remove('admin-native-control');
-      replacement.removeAttribute('data-admin-control');
-      replacement.removeAttribute('aria-hidden');
-      replacement.removeAttribute('tabindex');
-      wrapper.replaceWith(replacement);
-      select = replacement;
-    }
+    // 分类是原生 select，切换类型时直接替换选项即可。
     select.replaceChildren(new Option(window.pafishT('js.store_all_categories'), ''));
     values.forEach(function (value) { select.add(new Option(value, value)); });
     select.value = categories[kind];

@@ -310,6 +310,7 @@ final class ExtensionKernel
     {
         $key = self::key($kind, $name);
         Hooks::removeByTag($key);
+        Abilities::forgetSource($key);
         unset(self::$booted[$key], self::$handlers[$key], self::$routes[$key], self::$settings[$key], self::$injections[$key], self::$lifecycle[$key], self::$providers[$key]);
     }
 

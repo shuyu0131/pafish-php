@@ -700,6 +700,7 @@
 
     var heading = document.createElement("select");
     heading.className = "input admin-markdown-heading-select";
+    heading.dataset.adminEnhance = 'select';
     heading.dataset.adminSelectCommit = 'explicit';
     heading.dataset.adminSelectHover = 'true';
     heading.dataset.adminSelectPreserveFocus = 'true';

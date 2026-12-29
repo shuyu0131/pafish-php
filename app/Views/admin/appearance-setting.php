@@ -202,7 +202,7 @@ $hasIconFields = $canConfigure && \Pafish\Services\ExtensionKernel::hasSettingTy
   // 与插件设置页共用同一份实现。
   PafishSchemaForm.init({
     formId: "themeSettingForm",
-    saveUrl: "/admin/appearance/save",
+    saveUrl: <?= json_encode(url_to('/admin/appearance/save')) ?>,
     csrf: CSRF,
     name: NAME,
     saveBtnId: "themeSaveBtn",
@@ -242,7 +242,8 @@ $hasIconFields = $canConfigure && \Pafish\Services\ExtensionKernel::hasSettingTy
     };
     // 导出：走浏览器下载，不经过 fetch（要拿 Content-Disposition 的文件名）
     backupBtn("export").addEventListener("click", function () {
-      window.location.href = "/admin/appearance/export?name=" + encodeURIComponent(NAME);
+      var exportUrl = <?= json_encode(url_to('/admin/appearance/export')) ?>;
+      window.location.href = exportUrl + (exportUrl.indexOf("?") >= 0 ? "&" : "?") + "name=" + encodeURIComponent(NAME);
     });
 
     // 导入：选文件 → 二次确认 → POST → 重载（值要重新渲染到表单里）
@@ -258,7 +259,7 @@ $hasIconFields = $canConfigure && \Pafish\Services\ExtensionKernel::hasSettingTy
         fd.append("name", NAME);
         fd.append("file", importInput.files[0]);
         fd.append("_csrf", CSRF);
-        post("/admin/appearance/import", fd).then(function (j) {
+        post(<?= json_encode(url_to('/admin/appearance/import')) ?>, fd).then(function (j) {
           persistMsg(window.pafishT("js.imported") + j.imported + "/" + j.total + window.pafishT("js.settings"), false);
           location.reload();
         }).catch(function (err) {
@@ -281,7 +282,7 @@ $hasIconFields = $canConfigure && \Pafish\Services\ExtensionKernel::hasSettingTy
         var fd = new FormData();
         fd.append("name", NAME);
         fd.append("_csrf", CSRF);
-        post("/admin/appearance/reset", fd).then(function (j) {
+        post(<?= json_encode(url_to('/admin/appearance/reset')) ?>, fd).then(function (j) {
           persistMsg(window.pafishT("js.default_settings_restored_cleared") + j.cleared + window.pafishT("js.items"), false);
           location.reload();
         }).catch(function (err) {

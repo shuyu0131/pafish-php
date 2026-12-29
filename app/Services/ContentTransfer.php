@@ -150,7 +150,8 @@ final class ContentTransfer
         $slug = trim((string) ($row['slug'] ?? '')); if ($slug === '') return;
         $contentFormat = Content::format($row['content_format'] ?? 'markdown');
         if ($contentFormat === 'html') $row['content'] = Content::sanitize((string) ($row['content'] ?? ''));
-        $existing = DB::fetchOne('SELECT * FROM pages WHERE slug = ?', [$slug]);
+        if ($contentFormat === 'blocks' && trim((string) ($row['content'] ?? '')) !== '') $row['content'] = Content::normalize((string) $row['content'], 'blocks');
+        $existing = DB::fetchOne('SELECT * FROM pages WHERE slug = ? FOR UPDATE', [$slug]);
         if ($existing && $mode === 'skip') {
             PermalinkRedirects::forgetPaths(Permalinks::paths('page', ['slug' => $slug]));
             return;
@@ -159,9 +160,12 @@ final class ContentTransfer
         $allowComments = $row['allow_comments'] ?? $existing['allow_comments'] ?? 1;
         if (!in_array($allowComments, [true, false, 1, 0, '1', '0'], true)) throw new \RuntimeException('评论开关无效');
         $values = [(string) ($row['title'] ?? $slug), (string) ($row['content'] ?? ''), (string) ($row['status'] ?? 'DRAFT'), (string) ($row['template'] ?? 'default'), $row['published_at'] ?? null, (int) (bool) $allowComments];
-        if ($existing) { DB::execute('UPDATE pages SET title = ?, content = ?, status = ?, template = ?, published_at = ?, allow_comments=? WHERE id = ?', [...$values, (int) $existing['id']]); }
+        if ($existing) {
+            ContentHistory::record('page', (int) $existing['id'], $existing, (int) Auth::id(), 'import', '导入覆盖前自动备份');
+            DB::execute('UPDATE pages SET title = ?, content = ?, status = ?, template = ?, published_at = ?, allow_comments=?, content_version = content_version + 1 WHERE id = ?', [...$values, (int) $existing['id']]);
+        }
         else { DB::execute('INSERT INTO pages (title, slug, content, status, template, published_at, allow_comments) VALUES (?, ?, ?, ?, ?, ?, ?)', [$values[0], $slug, $values[1], $values[2], $values[3], $values[4], $values[5]]); $counts['pages']++; PermalinkRedirects::forgetPaths(Permalinks::paths('page', ['slug' => $slug])); }
-        DB::execute('UPDATE pages SET content_format = ? WHERE slug = ?', [$contentFormat, $slug]);
+        DB::execute('UPDATE pages SET content_format = ?, content_text = ? WHERE slug = ?', [$contentFormat, Content::plain((string) ($row['content'] ?? ''), $contentFormat), $slug]);
         DB::execute('UPDATE pages SET seo_title=?,meta_description=? WHERE slug=?', [$seo['seo_title'],$seo['meta_description'],$slug]);
         $pageId = (int) DB::value('SELECT id FROM pages WHERE slug = ?', [$slug]);
         PermalinkRedirects::forgetPaths(Permalinks::paths('page', ['slug' => $slug]));
@@ -173,7 +177,8 @@ final class ContentTransfer
         $slug = trim((string) ($row['slug'] ?? '')); if ($slug === '') return;
         $contentFormat = Content::format($row['content_format'] ?? 'markdown');
         if ($contentFormat === 'html') $row['content'] = Content::sanitize((string) ($row['content'] ?? ''));
-        $existing = DB::fetchOne('SELECT * FROM posts WHERE slug = ?', [$slug]);
+        if ($contentFormat === 'blocks' && trim((string) ($row['content'] ?? '')) !== '') $row['content'] = Content::normalize((string) $row['content'], 'blocks');
+        $existing = DB::fetchOne('SELECT * FROM posts WHERE slug = ? FOR UPDATE', [$slug]);
         if ($existing && $mode === 'skip') return;
         $autoCover = null;
         if (array_key_exists('auto_cover', $row)) {
@@ -203,7 +208,8 @@ final class ContentTransfer
             PermalinkRedirects::recordEntityChange('post', $existing, array_replace($existing, [
                 'slug' => $slug, 'status' => $values[4], 'published_at' => $values[5],
             ]));
-            DB::execute('UPDATE posts SET title=?, excerpt=?, content=?, cover_url=?, status=?, published_at=?, is_pinned=?, category_pinned=?, password=?, external_url=?, custom_fields=?, category_id=? WHERE id=?', [$values[0],$values[1],$values[2],$values[3],$values[4],$values[5],$values[6],$values[7],$values[8],$values[9],$values[10],$values[12],(int)$existing['id']]);
+            ContentHistory::record('post', (int) $existing['id'], $existing, (int) Auth::id(), 'import', '导入覆盖前自动备份');
+            DB::execute('UPDATE posts SET title=?, excerpt=?, content=?, cover_url=?, status=?, published_at=?, is_pinned=?, category_pinned=?, password=?, external_url=?, custom_fields=?, category_id=?, content_version = content_version + 1 WHERE id=?', [$values[0],$values[1],$values[2],$values[3],$values[4],$values[5],$values[6],$values[7],$values[8],$values[9],$values[10],$values[12],(int)$existing['id']]);
             $postId = (int) $existing['id'];
         }
         else {
@@ -212,7 +218,7 @@ final class ContentTransfer
             $newPost = DB::fetchOne('SELECT id,slug,published_at,created_at FROM posts WHERE id=?', [$postId]);
             if ($newPost !== null) PermalinkRedirects::forgetPaths(Permalinks::paths('post', $newPost));
         }
-        DB::execute('UPDATE posts SET content_format = ?, template = ? WHERE id = ?', [$contentFormat, $template, $postId]);
+        DB::execute('UPDATE posts SET content_format = ?, content_text = ?, template = ? WHERE id = ?', [$contentFormat, Content::plain((string) ($row['content'] ?? ''), $contentFormat), $template, $postId]);
         DB::execute('UPDATE posts SET allow_comments=?,seo_title=?,meta_description=? WHERE id=?',
             [(int)(bool)$allowComments,$seo['seo_title'],$seo['meta_description'],$postId]);
         $customFields = $row['custom_fields'] ?? [];

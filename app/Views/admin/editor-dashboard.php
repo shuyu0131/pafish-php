@@ -8,7 +8,7 @@
     <div class="admin-dashboard-panel-head"><h2><?= e(t('admin.quick_actions')) ?></h2></div>
     <div class="admin-dashboard-shortcuts">
       <?php foreach ([
-        ['/admin/posts/new', 'pen', t('admin.write_a_post')], ['/admin/micro/new', 'message', t('admin.write_a_note')],
+        ['/admin/posts/new', 'pen', t('admin.write_a_post')], ['/admin/micro/new', 'pen', t('admin.write_a_note')],
         ['/admin/uploads', 'upload', t('admin.media_library')], ['/admin/comments', 'message', t('admin.post_comments')],
         ['/admin/profile', 'user', t('admin.profile')], ['/admin/posts', 'file-text', t('admin.my_posts')],
       ] as [$href, $icon, $label]): ?>

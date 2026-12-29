@@ -202,12 +202,12 @@ $canReview = ($role ?? '') === 'ADMIN';
             </td>
             <td class="admin-post-author admin-table-secondary" data-label="<?= e(t('admin.author')) ?>"><a class="admin-table-filter-link" href="<?= e($postsUrl($params, ['author' => (string) $p['author_id']], $per)) ?>"><?= e($p['author_username']) ?></a></td>
             <td class="admin-post-count" data-label="<?= e(t('common.comments')) ?>"><a class="admin-table-filter-link" href="<?= e($commentsUrl . (int) $p['id']) ?>"><?= (int) $p['comment_count'] ?></a></td>
-            <td class="admin-post-count" data-label="<?= e(t('admin.views')) ?>"><?= number_format((int) $p['view_count']) ?></td>
+            <td class="admin-post-count" data-label="<?= e(t('admin.views')) ?>" title="<?= e(t('admin.views') . ': ' . number_format((int) $p['view_count'])) ?>"><?= e(compact_number((int) $p['view_count'])) ?></td>
             <td class="admin-post-engagement" data-label="<?= e(t('admin.likes_bookmarks')) ?>">
-              <?php $engagementLabel = t('admin.likes_and_bookmarks', ['likes' => (int) $p['like_count'], 'bookmarks' => (int) $p['favorite_count']]); ?>
+              <?php $engagementLabel = t('admin.likes_and_bookmarks', ['likes' => number_format((int) $p['like_count']), 'bookmarks' => number_format((int) $p['favorite_count'])]); ?>
               <span class="admin-engagement-items" role="img" aria-label="<?= e($engagementLabel) ?>" title="<?= e($engagementLabel) ?>">
-                <span class="admin-engagement-item"><?= admin_icon('thumbs-up', 13) ?> <?= number_format((int) $p['like_count']) ?></span>
-                <span class="admin-engagement-item"><?= admin_icon('star', 13) ?> <?= number_format((int) $p['favorite_count']) ?></span>
+                <span class="admin-engagement-item"><?= admin_icon('thumbs-up', 13) ?> <?= e(compact_number((int) $p['like_count'])) ?></span>
+                <span class="admin-engagement-item"><?= admin_icon('star', 13) ?> <?= e(compact_number((int) $p['favorite_count'])) ?></span>
               </span>
             </td>
             <td class="admin-list-date admin-table-secondary" data-label="<?= e(t('admin.time')) ?>"><time title="<?= e(($isTrash ? t('admin.deleted_d9f0c4') : ($params['sort'] === 'updated' || !$p['published_at'] ? t('admin.updated_4668a1') : t('admin.published_55f0f1'))) . format_date($listTime, 'yyyy-MM-dd HH:mm')) ?>" datetime="<?= e((string) $listTime) ?>"><?= e(format_date($listTime, 'yyyy-MM-dd')) ?></time></td>
@@ -287,7 +287,7 @@ $canReview = ($role ?? '') === 'ADMIN';
         <?php endforeach; ?>
       </select>
     <?php endif; ?>
-    <button type="submit" class="btn btn-primary admin-batch-apply"><?= e(t('admin.app')) ?></button>
+    <button type="submit" class="btn btn-primary admin-batch-apply"><?= e(t('common.apply')) ?></button>
     <button type="button" class="btn btn-ghost" data-batch-clear><?= e(t('admin.deselect')) ?></button>
   </form>
 

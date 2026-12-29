@@ -1,0 +1,104 @@
+name: Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: PHP tests (MySQL ${{ matrix.mysql }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql: ["8.0", "8.4"]
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: pafish_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.1
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          extensions: pdo, pdo_mysql, mbstring, intl, json, zip, gd
+          coverage: none
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            mysqladmin ping -h 127.0.0.1 -uroot -proot --silent && break
+            echo "Waiting for MySQL…"
+            sleep 2
+          done
+
+      - name: Run installation, upgrade and core content regression tests
+        env:
+          PAFISH_TEST_DB_HOST: 127.0.0.1
+          PAFISH_TEST_DB_PORT: 3306
+          PAFISH_TEST_DB_NAME: pafish_test
+          PAFISH_TEST_DB_USER: root
+          PAFISH_TEST_DB_PASSWORD: root
+        run: |
+          cp config.example.php config.php
+          PAFISH_INSTALL_TEST_HOST="$PAFISH_TEST_DB_HOST" \
+          PAFISH_INSTALL_TEST_PORT="$PAFISH_TEST_DB_PORT" \
+          PAFISH_INSTALL_TEST_USER="$PAFISH_TEST_DB_USER" \
+          PAFISH_INSTALL_TEST_PASSWORD="$PAFISH_TEST_DB_PASSWORD" php tests/installer.php
+          php tests/upgrade-legacy-schema.php
+          php tests/schema-contract.php --isolated
+          php tests/blocks-render.php
+          php tests/blocks-save.php
+          php tests/content-history-lock.php
+          php tests/ai-content.php
+
+  node:
+    name: Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run pure-Node CJS tests (no browser required)
+        run: |
+          node tests/admin-i18n.cjs
+          node tests/admin-lists.cjs
+          node tests/admin-editor-covers.cjs
+          node tests/admin-editor-host.cjs
+          node tests/admin-editor-image-url.cjs
+          node tests/admin-editor-lock.cjs
+
+      - name: Run editor_blocks convert tests
+        if: ${{ hashFiles('plugins/editor_blocks/plugin.json') != '' }}
+        working-directory: plugins/editor_blocks
+        run: node tests/convert.test.mjs

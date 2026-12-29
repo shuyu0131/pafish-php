@@ -31,19 +31,22 @@ $roleLabel = static function (string $role): string {
   </div>
 
   <form class="admin-list-toolbar admin-list-filter-form admin-user-filter-form" action="<?= e(url_to('/admin/users')) ?>" method="get" role="search">
-    <input type="search" class="input" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_nickname_username_or_email')) ?>" autocomplete="off">
-    <select class="input" name="role" aria-label="<?= e(t('admin.filter_role')) ?>" onchange="this.form.submit()">
+    <div class="admin-filter-search">
+      <?= admin_icon('search', 16) ?>
+      <input type="search" class="input" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_nickname_username_or_email')) ?>" aria-label="<?= e(t('admin.search_nickname_username_or_email')) ?>" autocomplete="off">
+    </div>
+    <select class="input admin-filter-select" name="role" aria-label="<?= e(t('admin.filter_role')) ?>" onchange="this.form.submit()">
       <option value=""><?= e(t('admin.all_roles')) ?></option>
       <option value="ADMIN"<?= ($filters['role'] ?? '') === 'ADMIN' ? ' selected' : '' ?>><?= e(t('admin.administrator')) ?></option>
       <option value="EDITOR"<?= ($filters['role'] ?? '') === 'EDITOR' ? ' selected' : '' ?>><?= e(t('common.editor')) ?></option>
       <option value="USER"<?= ($filters['role'] ?? '') === 'USER' ? ' selected' : '' ?>><?= e(t('common.user')) ?></option>
     </select>
-    <select class="input" name="state" aria-label="<?= e(t('admin.filter_status')) ?>" onchange="this.form.submit()">
+    <select class="input admin-filter-select" name="state" aria-label="<?= e(t('admin.filter_status')) ?>" onchange="this.form.submit()">
       <option value=""><?= e(t('admin.all_statuses')) ?></option>
       <option value="active"<?= ($filters['state'] ?? '') === 'active' ? ' selected' : '' ?>><?= e(t('admin.normal')) ?></option>
       <option value="disabled"<?= ($filters['state'] ?? '') === 'disabled' ? ' selected' : '' ?>><?= e(t('admin.disabled')) ?></option>
     </select>
-    <select class="input" name="sort" aria-label="<?= e(t('admin.sort')) ?>" onchange="this.form.submit()">
+    <select class="input admin-filter-select" name="sort" aria-label="<?= e(t('admin.sort')) ?>" onchange="this.form.submit()">
       <option value="latest"<?= ($filters['sort'] ?? '') === 'latest' ? ' selected' : '' ?>><?= e(t('admin.newest_registration')) ?></option>
       <option value="oldest"<?= ($filters['sort'] ?? '') === 'oldest' ? ' selected' : '' ?>><?= e(t('admin.oldest_registration')) ?></option>
       <option value="name"<?= ($filters['sort'] ?? '') === 'name' ? ' selected' : '' ?>><?= e(t('admin.nickname')) ?></option>
@@ -52,7 +55,7 @@ $roleLabel = static function (string $role): string {
       <option value="role"<?= ($filters['sort'] ?? '') === 'role' ? ' selected' : '' ?>><?= e(t('admin.role')) ?></option>
       <option value="state"<?= ($filters['sort'] ?? '') === 'state' ? ' selected' : '' ?>><?= e(t('common.status')) ?></option>
     </select>
-    <button class="btn btn-outline" type="submit" aria-label="<?= e(t('admin.search_users')) ?>"><?= admin_icon('search', 15) ?></button>
+    <button class="btn btn-outline" type="submit" aria-label="<?= e(t('admin.search_users')) ?>"><?= admin_icon('search', 15) ?><span><?= e(t('admin.filter')) ?></span></button>
     <?php if (($filters['q'] ?? '') !== '' || ($filters['role'] ?? '') !== '' || ($filters['state'] ?? '') !== '' || ($filters['sort'] ?? 'latest') !== 'latest'): ?><a class="btn btn-ghost" href="<?= e(url_to('/admin/users')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
   </form>
 
@@ -146,7 +149,7 @@ $roleLabel = static function (string $role): string {
 
 <div class="admin-modal-backdrop" id="adminUserCreateModal" hidden>
   <div class="admin-modal" role="dialog" aria-modal="true" aria-label="<?= e(t('admin.new_user')) ?>">
-    <div class="admin-modal-head"><h2 class="admin-modal-title"><?= e(t('admin.new_user')) ?></h2><button type="button" class="admin-icon-btn" data-create-close aria-label="<?= e(t('common.close')) ?>">×</button></div>
+    <div class="admin-modal-head"><h2 class="admin-modal-title"><?= e(t('admin.new_user')) ?></h2><button type="button" class="admin-icon-btn" data-create-close aria-label="<?= e(t('common.close')) ?>"><?= admin_icon('x', 16) ?></button></div>
     <div class="admin-modal-body">
       <label class="admin-field"><span class="label"><?= e(t('admin.username')) ?></span><input class="input" id="createUsername" maxlength="50" placeholder="<?= e(t('admin.3_50_letters_numbers_underscores_or_hyphens')) ?>"></label>
       <label class="admin-field"><span class="label"><?= e(t('admin.display_name')) ?></span><input class="input" id="createNickname" maxlength="50"></label>

@@ -541,8 +541,10 @@
       if (activeBounds.right > tabsBounds.right) tabs.scrollLeft += activeBounds.right - tabsBounds.right;
       else if (activeBounds.left < tabsBounds.left) tabs.scrollLeft -= tabsBounds.left - activeBounds.left;
     });
-    (root || document).querySelectorAll("select.input").forEach(initSelect);
-    (root || document).querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(initDate);
+    // 默认使用原生 select / date：键盘、输入法、移动端选择器和读屏体验都更稳。
+    // 需要自定义外观的控件显式声明 data-admin-enhance="select" / "date" 才会被增强。
+    (root || document).querySelectorAll('select.input[data-admin-enhance="select"]').forEach(initSelect);
+    (root || document).querySelectorAll('input[type="date"][data-admin-enhance="date"], input[type="datetime-local"][data-admin-enhance="date"]').forEach(initDate);
   }
 
   document.addEventListener("click", function (event) {

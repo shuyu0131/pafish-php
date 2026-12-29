@@ -34,7 +34,7 @@ abstract class AdminController
             'label' => 'admin.content',
             'items' => [
                 ['href' => '/admin/posts', 'label' => 'admin.posts', 'icon' => 'file-text', 'capability' => 'posts.manage'],
-                ['href' => '/admin/micro', 'label' => 'admin.notes', 'icon' => 'message', 'capability' => 'posts.manage'],
+                ['href' => '/admin/micro', 'label' => 'admin.notes', 'icon' => 'pen', 'capability' => 'posts.manage'],
                 ['href' => '/admin/pages', 'label' => 'admin.pages', 'icon' => 'file-plus', 'capability' => 'pages.manage'],
                 ['href' => '/admin/categories', 'label' => 'admin.categories', 'icon' => 'folder', 'capability' => 'taxonomy.manage'],
                 ['href' => '/admin/tags', 'label' => 'admin.tags', 'icon' => 'tags', 'capability' => 'taxonomy.manage'],
@@ -217,7 +217,7 @@ abstract class AdminController
                 ['href' => '/admin', 'query' => ['section' => 'likes'], 'label' => t('admin.my_likes'), 'icon' => 'heart'],
             ];
             if (Points::available()) {
-                $accountItems[] = ['href' => '/admin', 'query' => ['section' => 'points'], 'label' => t('admin.points_history'), 'icon' => 'star'];
+                $accountItems[] = ['href' => '/admin', 'query' => ['section' => 'points'], 'label' => t('admin.points_history'), 'icon' => 'trend'];
             }
             $accountItems[] = ['href' => '/admin/profile', 'label' => t('admin.profile'), 'icon' => 'user'];
             $groups[] = ['id' => 'account', 'label' => t('admin.account_c3d92b'), 'items' => $accountItems];

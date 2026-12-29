@@ -3,36 +3,6 @@
   'use strict';
   const template = document.getElementById('adminMoreTemplate');
   const phone = matchMedia('(max-width: 767px)');
-  const searchToggle = document.querySelector('.list-search-toggle');
-  if (searchToggle) {
-    const area = searchToggle.parentElement;
-    const input = area.querySelector('input[type=search]');
-    const close = () => searchToggle.setAttribute('aria-expanded', 'false');
-    area.classList.add('compact-search');
-    searchToggle.addEventListener('click', () => {
-      searchToggle.setAttribute('aria-expanded', 'true');
-      input.focus();
-    });
-    area.addEventListener('focusout', e => {
-      if (!area.contains(e.relatedTarget)) close();
-    });
-    area.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && phone.matches) {
-        close();
-        searchToggle.focus();
-      }
-    });
-    phone.addEventListener('change', close);
-  }
-  const logout = document.querySelector('.admin-topbar-logout');
-  const sidebar = document.querySelector('.admin-sidebar');
-  if (logout && sidebar) {
-    const actions = logout.parentElement;
-    const placeLogout = () => (phone.matches ? sidebar : actions).append(logout);
-    phone.addEventListener('change', placeLogout);
-    placeLogout();
-  }
-
   // Retain the same checkbox and change listener across the two table layouts.
   const commentCheck = document.getElementById('commentCheckAll');
   if (commentCheck) {
@@ -78,7 +48,18 @@
     if (external && maintenance) {
       const header = external.parentElement;
       const placeExternal = () => (phone.matches ? maintenance : header).prepend(external);
-      external.addEventListener('click', () => { maintenance.parentElement.open = false; });
+      const menu = maintenance.parentElement;
+      const summary = menu.querySelector('summary');
+      external.addEventListener('click', () => { menu.open = false; });
+      document.addEventListener('click', event => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+          menu.open = false;
+          summary.focus();
+        }
+      });
       phone.addEventListener('change', placeExternal);
       placeExternal();
     }
@@ -130,16 +111,32 @@
   if (!template || !('showPopover' in HTMLElement.prototype)) return;
   let menuId = 0;
   let current = null;
-  const resize = new ResizeObserver(() => {
+  const viewport = window.visualViewport;
+  function reposition() {
     if (current?.matches(':popover-open')) position(current, current.previousElementSibling);
-  });
+  }
+  const resize = new ResizeObserver(reposition);
   function position(menu, trigger) {
+    const left = (viewport?.offsetLeft ?? 0) + 8;
+    const top = (viewport?.offsetTop ?? 0) + 8;
+    const width = Math.max(0, (viewport?.width ?? innerWidth) - 16);
+    const height = Math.max(0, (viewport?.height ?? innerHeight) - 16);
+    menu.style.setProperty('--popup-width', width + 'px');
+    menu.style.setProperty('--popup-height', height + 'px');
     const rect = trigger.getBoundingClientRect();
-    const x = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.right - menu.offsetWidth));
+    const x = Math.max(left, Math.min(left + width, rect.right) - menu.offsetWidth);
     const below = rect.bottom + 5;
-    const y = below + menu.offsetHeight <= innerHeight - 8 ? below : Math.max(8, rect.top - menu.offsetHeight - 5);
+    const lastTop = top + height - menu.offsetHeight;
+    const y = Math.max(top, below <= lastTop ? below : Math.min(lastTop, rect.top - menu.offsetHeight - 5));
     menu.style.left = x + 'px';
     menu.style.top = y + 'px';
+    // Keep the review field in view without scrolling the underlying list.
+    const field = document.activeElement;
+    if (menu.contains(field) && field.matches('textarea, input')) {
+      const box = field.getBoundingClientRect();
+      if (box.top < y) menu.scrollTop += box.top - y;
+      else if (box.bottom > y + menu.clientHeight) menu.scrollTop += box.bottom - y - menu.clientHeight;
+    }
   }
   function group(container, keep, extraSelector) {
     const originals = [...container.children];
@@ -211,8 +208,12 @@
   syncMenus();
   phone.addEventListener('change', syncMenus);
   function dismiss(e) {
-    if (current && !current.contains(e.target) && current.matches(':popover-open')) current.hidePopover();
+    if (!current || current.contains(e.target) || !current.matches(':popover-open')) return;
+    if (current.contains(document.activeElement) && document.activeElement.matches('textarea, input')) reposition();
+    else current.hidePopover();
   }
   document.addEventListener('scroll', dismiss, true);
-  window.addEventListener('resize', () => { if (current?.matches(':popover-open')) current.hidePopover(); });
+  window.addEventListener('resize', reposition);
+  viewport?.addEventListener('resize', reposition);
+  viewport?.addEventListener('scroll', reposition);
 })();

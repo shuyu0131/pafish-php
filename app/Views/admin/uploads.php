@@ -32,17 +32,17 @@ $filters = [
     '' => t('common.all'), 'image' => t('common.image'), 'doc' => t('admin.document'), 'archive' => t('admin.archive'), 'audio' => t('admin.audio'), 'video' => t('admin.video'),
 ];
 $view = (($_GET['view'] ?? 'grid') === 'list') ? 'list' : 'grid';
-// 分页/筛选链接：t 传空=不筛选，传筛选值时保留当前搜索词
 $date = $date ?? '';
-$pageUrl = function (int $p, string $t = '', int $size = 48) use ($q, $date, $view): string {
-    $qs = [];
-    if ($p > 1) $qs['page'] = $p;
-    if ($q !== '') $qs['q'] = $q;
-    if ($t !== '') $qs['type'] = $t;
-    if ($date !== '') $qs['date'] = $date;
-    if ($view !== 'grid') $qs['view'] = $view;
-    if ($size !== 48) $qs['per'] = $size;
-    return url_to('/admin/uploads' . ($qs === [] ? '' : '?' . http_build_query($qs)));
+$per = (int) ($per ?? 48);
+$mediaBase = url_to('/admin/uploads');
+$hasFilters = $q !== '' || $type !== '' || $date !== '';
+$pageUrl = static function (array $changes) use ($mediaBase, $q, $type, $date, $view, $per): string {
+    $params = $changes + compact('q', 'type', 'date', 'view', 'per');
+    if ($params['view'] === 'grid') unset($params['view']);
+    if ($params['per'] === 48) unset($params['per']);
+    if (($params['page'] ?? 1) <= 1) unset($params['page']);
+    $query = http_build_query(array_filter($params, static fn ($v) => $v !== ''));
+    return $mediaBase . ($query === '' ? '' : (str_contains($mediaBase, '?') ? '&' : '?') . $query);
 };
 $pageCsrf = csrf_token();
 $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip,.rar,.7z,.tar,.gz,.mp3,.wav,.ogg,.m4a,.flac,.mp4,.webm,.mov,.mkv';
@@ -60,7 +60,10 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
       <?php /* 重建引用是低频维护动作，和「上传/外部地址」并排会稀释主操作；
                收进「更多」，只有引用尚未建立时才在页面上单独提示（见下方 status）。 */ ?>
       <details class="admin-media-maintenance">
-        <summary class="btn btn-ghost" aria-label="<?= e(t('admin.more_actions')) ?>"><?= e(t('admin.more_actions')) ?></summary>
+        <summary class="btn btn-ghost list-more" aria-label="<?= e(t('admin.more_actions')) ?>">
+          <span class="media-more-label"><?= e(t('admin.more_actions')) ?><?= admin_icon('chevron-down', 14) ?></span>
+          <span class="media-more-icon"><?= admin_icon('ellipsis', 20) ?></span>
+        </summary>
         <div class="admin-media-maintenance-menu">
           <button type="button" class="btn btn-ghost btn-sm" id="btnRebuildReferences"><?= e(t('admin.rebuild_media_references')) ?></button>
         </div>
@@ -74,7 +77,10 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
   <?php endif; ?>
   <div class="admin-media-toolbar">
     <div class="admin-media-query">
-      <input type="search" class="input admin-media-search" id="mediaQ" aria-label="<?= e(t('admin.search_filenames')) ?>" placeholder="<?= e(t('admin.search_filenames')) ?>" value="<?= e($q) ?>" autocomplete="off">
+      <div class="admin-filter-search admin-media-search">
+        <?= admin_icon('search', 16) ?>
+        <input type="search" class="input" id="mediaQ" aria-label="<?= e(t('admin.search_filenames')) ?>" placeholder="<?= e(t('admin.search_filenames')) ?>" value="<?= e($q) ?>" autocomplete="off">
+      </div>
       <input type="date" class="input admin-media-date" id="mediaDate" value="<?= e($date) ?>" title="<?= e(t('admin.filter_by_date')) ?>" aria-label="<?= e(t('admin.filter_by_date')) ?>">
     </div>
     <button class="admin-icon-btn media-filter-toggle" type="button" aria-label="<?= e(t('admin.filter')) ?>" aria-expanded="<?= $date !== '' || $type !== '' ? 'true' : 'false' ?>" hidden>
@@ -82,20 +88,12 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
     </button>
     <div class="admin-media-filters">
       <?php foreach ($filters as $val => $label): ?>
-        <a class="admin-media-filter <?= $type === $val ? 'active' : '' ?>" href="<?= e($pageUrl(1, $val, (int) ($per ?? 48))) ?>"><?= e($label) ?></a>
+        <a class="admin-media-filter <?= $type === $val ? 'active' : '' ?>" href="<?= e($pageUrl(['type' => $val])) ?>"><?= e($label) ?></a>
       <?php endforeach; ?>
     </div>
-    <?php
-      $viewParams = [];
-      if ($q !== '') $viewParams['q'] = $q;
-      if ($type !== '') $viewParams['type'] = $type;
-      if ($date !== '') $viewParams['date'] = $date;
-      $viewBase = url_to('/admin/uploads') . ($viewParams === [] ? '' : '?' . http_build_query($viewParams));
-      $viewSep = $viewParams === [] ? '?' : '&';
-    ?>
     <div class="admin-media-view-toggle" role="group" aria-label="<?= e(t('admin.media_view')) ?>">
-      <a class="admin-icon-btn<?= $view === 'grid' ? ' active' : '' ?>" href="<?= e($viewBase . $viewSep . 'view=grid') ?>" title="<?= e(t('admin.grid_view')) ?>" aria-label="<?= e(t('admin.grid_view')) ?>"><?= admin_icon('dashboard', 15) ?></a>
-      <a class="admin-icon-btn<?= $view === 'list' ? ' active' : '' ?>" href="<?= e($viewBase . $viewSep . 'view=list') ?>" title="<?= e(t('admin.list_view')) ?>" aria-label="<?= e(t('admin.list_view')) ?>"><?= admin_icon('list', 15) ?></a>
+      <a class="admin-icon-btn<?= $view === 'grid' ? ' active' : '' ?>"<?= $view === 'grid' ? ' aria-current="page"' : '' ?> href="<?= e($pageUrl(['view' => 'grid', 'page' => $page])) ?>" title="<?= e(t('admin.grid_view')) ?>" aria-label="<?= e(t('admin.grid_view')) ?>"><?= admin_icon('dashboard', 15) ?></a>
+      <a class="admin-icon-btn<?= $view === 'list' ? ' active' : '' ?>"<?= $view === 'list' ? ' aria-current="page"' : '' ?> href="<?= e($pageUrl(['view' => 'list', 'page' => $page])) ?>" title="<?= e(t('admin.list_view')) ?>" aria-label="<?= e(t('admin.list_view')) ?>"><?= admin_icon('list', 15) ?></a>
     </div>
     <input type="file" id="mediaFiles" multiple hidden accept="<?= e($accept) ?>">
   </div>
@@ -107,7 +105,10 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
   <?php if ($items === []): ?>
     <div class="admin-empty-list">
       <?= admin_icon('image', 32) ?>
-      <p><?= ($q !== '' || $type !== '') ? t('admin.no_media_matches_the_current_filters') : t('admin.no_media_yet') ?></p>
+      <p><?= $hasFilters ? t('admin.no_media_matches_the_current_filters') : t('admin.no_media_yet') ?></p>
+      <?php if ($hasFilters): ?>
+        <a class="btn btn-outline btn-sm" href="<?= e($pageUrl(['type' => '', 'q' => '', 'date' => ''])) ?>"><?= e(t('admin.clear_filters')) ?></a>
+      <?php endif; ?>
     </div>
   <?php else: ?>
     <?php if ($view === 'grid'): ?>
@@ -170,35 +171,35 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
     </div>
     <?php endif; ?>
 
-    <?= admin_pagination($page, $pages, $total, static function (int $p, int $size = 48) use ($pageUrl, $type): string {
-      return $pageUrl($p, $type, $size);
+    <?= admin_pagination($page, $pages, $total, static function (int $p, int $size = 48) use ($pageUrl): string {
+      return $pageUrl(['page' => $p, 'per' => $size]);
     }, (int) ($per ?? 48), [24, 48, 96]) ?>
   <?php endif; ?>
 </div>
 
 <div class="admin-modal-backdrop" id="extModal" hidden>
-  <div class="admin-modal" role="dialog" aria-modal="true" aria-label="<?= e(t('admin.add_external_resource')) ?>">
+  <form id="extForm" class="admin-modal" novalidate role="dialog" aria-modal="true" aria-label="<?= e(t('admin.add_external_resource')) ?>">
     <div class="admin-modal-head">
       <h3 class="admin-modal-title"><?= e(t('admin.add_external_resource')) ?></h3>
-      <button type="button" class="admin-icon-btn" data-close-ext data-modal-close aria-label="<?= e(t('common.close')) ?>"><?= admin_icon('x', 16) ?></button>
+      <button type="button" class="admin-icon-btn" data-modal-close aria-label="<?= e(t('common.close')) ?>"><?= admin_icon('x', 16) ?></button>
     </div>
     <div class="admin-modal-body">
       <p class="admin-field-hint"><?= e(t('admin.save_the_link_without_downloading_images_can_be')) ?></p>
       <label class="admin-field">
         <span class="label"><?= e(t('admin.resource_url')) ?></span>
-        <input type="url" class="input" id="extUrl" placeholder="https://example.com/image.png" autocomplete="off">
+        <input type="url" class="input" id="extUrl" required data-modal-focus aria-describedby="extError" placeholder="https://example.com/image.png" autocomplete="off">
       </label>
       <label class="admin-field">
         <span class="label"><?= e(t('admin.display_name_optional')) ?></span>
         <input type="text" class="input" id="extName" placeholder="<?= e(t('admin.defaults_to_the_filename_in_the_url')) ?>" autocomplete="off">
       </label>
-      <p class="admin-modal-error" id="extError" hidden></p>
+      <p class="admin-modal-error" id="extError" role="alert" hidden></p>
     </div>
     <div class="admin-modal-actions">
-      <button type="button" class="btn btn-outline" data-close-ext data-modal-close><?= e(t('common.cancel')) ?></button>
-      <button type="button" class="btn btn-primary" id="extSave"><?= e(t('common.add')) ?></button>
+      <button type="button" class="btn btn-outline" data-modal-close><?= e(t('common.cancel')) ?></button>
+      <button type="submit" class="btn btn-primary" id="extSave"><?= e(t('common.add')) ?></button>
     </div>
-  </div>
+  </form>
 </div>
 
 <script>
@@ -226,25 +227,27 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
 
   // 搜索与日期筛选，保留其它筛选条件
   var qInput = document.getElementById("mediaQ");
-  var qTimer = null;
-  qInput.addEventListener("input", function () {
+  var dateInput = document.getElementById('mediaDate');
+  var composing = false;
+  var qTimer;
+  function filterMedia() {
     clearTimeout(qTimer);
-    var v = qInput.value.trim();
-    qTimer = setTimeout(function () {
-      var qs = [];
-      if (v !== "") qs.push("q=" + encodeURIComponent(v));
-      var type = <?= json_encode($type) ?>;
-      if (type) qs.push("type=" + encodeURIComponent(type));
-      var date = document.getElementById("mediaDate").value;
-      if (date) qs.push("date=" + encodeURIComponent(date));
-      var per = new URLSearchParams(window.location.search).get("per");
-      if (per) qs.push("per=" + encodeURIComponent(per));
-      var view = <?= json_encode($view) ?>;
-      if (view !== "grid") qs.push("view=" + encodeURIComponent(view));
-      location.href = <?= json_encode(url_to('/admin/uploads')) ?> + (qs.length ? "?" + qs.join("&") : "");
-    }, 500);
+    var url = new URL(<?= json_encode($pageUrl(['q' => '', 'date' => ''])) ?>, location.href);
+    if (qInput.value.trim()) url.searchParams.set('q', qInput.value.trim());
+    if (dateInput.value) url.searchParams.set('date', dateInput.value);
+    location.assign(url.href);
+  }
+  function queueFilter(event) {
+    clearTimeout(qTimer);
+    if (!composing && !event.isComposing) qTimer = setTimeout(filterMedia, 500);
+  }
+  qInput.addEventListener('compositionstart', function () { composing = true; clearTimeout(qTimer); });
+  qInput.addEventListener('compositionend', function (event) { composing = false; queueFilter(event); });
+  qInput.addEventListener('input', queueFilter);
+  qInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !composing && !event.isComposing) { event.preventDefault(); filterMedia(); }
   });
-  document.getElementById("mediaDate").addEventListener("change", function () { qInput.dispatchEvent(new Event("input")); });
+  dateInput.addEventListener('change', filterMedia);
 
   // 上传媒体：多选，逐个顺序上传，完成后刷新
   var uploadBtn = document.getElementById("btnUploadMedia");
@@ -262,6 +265,7 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
     var failed = 0;
     var i = 0;
     uploadBtn.disabled = true;
+    uploadLabel.textContent = window.pafishT('js.uploading');
     if (progress) progress.hidden = false;
     function next() {
       if (i >= files.length) {
@@ -272,7 +276,8 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
         return;
       }
       var f = files[i++];
-      uploadLabel.textContent = window.pafishT("js.uploading_a69211") + f.name.slice(0, 12) + "…";
+      progressLabel.textContent = i + ' / ' + files.length + ' · ' + f.name;
+      progressLabel.title = f.name;
       var chunkSize = 1024 * 1024;
       var uploadId = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (n) { return n.toString(16).padStart(2, "0"); }).join("");
       var totalChunks = Math.max(1, Math.ceil(f.size / chunkSize));
@@ -286,10 +291,8 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
         xhr.upload.onprogress = function (event) {
           if (!event.lengthComputable) return;
           var current = Math.min(f.size, sent + event.loaded);
-          var overall = ((fileIndex + current / f.size) / files.length) * 100;
+          var overall = ((fileIndex + current / Math.max(1, f.size)) / files.length) * 100;
           var percent = Math.round(overall);
-          uploadLabel.textContent = window.pafishT("js.uploading_8f7843") + percent + "%：" + f.name.slice(0, 12);
-          if (progressLabel) progressLabel.textContent = f.name;
           if (progressValue) progressValue.textContent = percent + "%";
           if (progressBar) progressBar.style.width = percent + "%";
         };
@@ -323,27 +326,42 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
     next();
   });
 
-  // 复制 URL（成功短暂显示"已复制"）
-  document.querySelectorAll("[data-copy-url]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var url = btn.getAttribute("data-copy-url");
-      function done() {
-        var old = btn.innerHTML;
-        btn.innerHTML = <?= json_encode(admin_icon('check', 14)) ?>;
-        btn.title = window.pafishT("js.copied");
-        setTimeout(function () { btn.innerHTML = old; btn.title = window.pafishT("js.copy_url"); }, 1500);
-      }
+  async function copyUrl(url) {
+    try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done).catch(function () { done(); });
-      } else {
-        var ta = document.createElement("textarea");
-        ta.value = url;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); } catch (e) {}
-        document.body.removeChild(ta);
-        done();
+        await navigator.clipboard.writeText(url);
+        return true;
       }
+    } catch (_) { /* Try the legacy clipboard API. */ }
+    var previous = document.activeElement;
+    var text = document.createElement('textarea');
+    text.value = url;
+    text.readOnly = true;
+    text.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.appendChild(text);
+    try {
+      text.select();
+      return document.execCommand('copy');
+    } catch (_) { return false; }
+    finally { text.remove(); previous.focus({preventScroll:true}); }
+  }
+  document.querySelectorAll('[data-copy-url]').forEach(function (btn) {
+    var icon = btn.innerHTML;
+    var title = btn.title;
+    var timer;
+    function reset() { btn.innerHTML = icon; btn.title = title; }
+    btn.addEventListener('click', async function () {
+      var copied = await copyUrl(btn.dataset.copyUrl);
+      clearTimeout(timer);
+      if (!copied) {
+        reset();
+        window.pafishToast(window.pafishT('js.copy_failed'), 'error');
+        return;
+      }
+      btn.innerHTML = <?= json_encode(admin_icon('check', 14)) ?>;
+      btn.title = window.pafishT('js.copied');
+      if (btn.closest('.list-actions-popup')) window.pafishToast(btn.title, 'success');
+      timer = setTimeout(reset, 1500);
     });
   });
 
@@ -377,21 +395,53 @@ $accept = 'image/*,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip
   var extUrl = document.getElementById("extUrl");
   var extName = document.getElementById("extName");
   var extError = document.getElementById("extError");
-  function openExt() { extError.hidden = true; extModal.hidden = false; extUrl.value = ""; extName.value = ""; extUrl.focus(); }
-  function closeExt() { extModal.hidden = true; }
-  document.getElementById("btnAddExternal").addEventListener("click", openExt);
-  document.querySelectorAll("[data-close-ext]").forEach(function (b) { b.addEventListener("click", closeExt); });
-  extModal.addEventListener("click", function (e) { if (e.target === extModal) closeExt(); });
-  document.getElementById("extSave").addEventListener("click", function () {
+  var extForm = document.getElementById('extForm');
+  var extSave = document.getElementById('extSave');
+  function clearExtError() {
+    extError.hidden = true;
+    extUrl.removeAttribute('aria-invalid');
+  }
+  function setExtBusy(busy) {
+    extModal.dataset.modalStatic = String(busy);
+    extForm.setAttribute('aria-busy', String(busy));
+    extForm.querySelectorAll('button').forEach(function (button) { button.disabled = busy; });
+    extUrl.readOnly = extName.readOnly = busy;
+    extSave.textContent = window.pafishT(busy ? 'common.saving' : 'common.add');
+  }
+  document.getElementById('btnAddExternal').addEventListener('click', function () {
+    clearTimeout(qTimer);
+    extForm.reset();
+    clearExtError();
+    extModal.hidden = false;
+  });
+  extForm.addEventListener('input', clearExtError);
+  extForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (extSave.disabled) return;
+    clearExtError();
     var url = extUrl.value.trim();
-    if (!/^https?:\/\//i.test(url)) { extError.textContent = window.pafishT("js.enter_a_complete_url_beginning_with_http_or"); extError.hidden = false; return; }
-    post(<?= json_encode(url_to('/admin/uploads/external')) ?>, { url: url, name: extName.value.trim() })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok) pafishToastReload(window.pafishT("js.external_media_added"), "success");
-        else { extError.textContent = (j && j.error) || window.pafishT("js.unable_to_add"); extError.hidden = false; }
-      })
-      .catch(function () { extError.textContent = window.pafishT("js.network_error"); extError.hidden = false; });
+    if (!/^https?:\/\//i.test(url) || !extUrl.validity.valid) {
+      extError.textContent = window.pafishT('js.enter_a_complete_url_beginning_with_http_or');
+      extError.hidden = false;
+      extUrl.setAttribute('aria-invalid', 'true');
+      extUrl.focus();
+      return;
+    }
+    setExtBusy(true);
+    try {
+      var response = await post(<?= json_encode(url_to('/admin/uploads/external')) ?>, {url: url, name: extName.value.trim()});
+      var result = await response.json();
+      if (response.ok && result && result.ok) {
+        pafishToastReload(window.pafishT('js.external_media_added'), 'success');
+        return;
+      }
+      extError.textContent = (result && result.error) || window.pafishT('js.unable_to_add');
+    } catch (_) {
+      extError.textContent = window.pafishT('js.network_error');
+    }
+    setExtBusy(false);
+    extError.hidden = false;
+    extUrl.focus();
   });
 })();
 </script>

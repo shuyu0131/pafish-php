@@ -18,7 +18,7 @@
     modal = document.createElement("div");
     modal.className = "admin-modal-backdrop"; modal.hidden = true;
     modal.innerHTML = ("<div class=\"admin-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + window.pafishI18n.escape(window.pafishT("js.choose_image")) + "\">") +
-      ("<div class=\"admin-modal-head\"><h2 class=\"admin-modal-title\">" + window.pafishI18n.escape(window.pafishT("js.choose_image")) + "</h2><button type=\"button\" class=\"admin-icon-btn\" data-modal-close aria-label=\"" + window.pafishI18n.escape(window.pafishT("common.close")) + "\">×</button></div>") +
+      ("<div class=\"admin-modal-head\"><h2 class=\"admin-modal-title\">" + window.pafishI18n.escape(window.pafishT("js.choose_image")) + "</h2><button type=\"button\" class=\"admin-icon-btn\" data-modal-close aria-label=\"" + window.pafishI18n.escape(window.pafishT("common.close")) + "\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>") +
       ("<div class=\"admin-modal-body\"><input class=\"input admin-lib-search\" type=\"search\" aria-label=\"" + window.pafishI18n.escape(window.pafishT("js.search_images")) + "\" placeholder=\"" + window.pafishI18n.escape(window.pafishT("js.search_images_907e1a")) + "\">") +
       '<div class="admin-lib-grid" aria-live="polite"></div><div class="admin-pager admin-lib-pager"></div></div></div>';
     document.body.appendChild(modal);

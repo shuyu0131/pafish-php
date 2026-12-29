@@ -83,8 +83,8 @@ final class PostQuery
         $search = $args['search'] ?? '';
         if (!is_string($search) || mb_strlen($search) > 1000) throw new \InvalidArgumentException('文章查询关键词无效或过长');
         if ($search !== '') {
-            $where[] = "(p.title LIKE ? OR ({$unprotected} AND (MATCH(p.title,p.excerpt,p.content) AGAINST (? IN NATURAL LANGUAGE MODE) OR p.excerpt LIKE ? OR p.content LIKE ?)))";
-            array_push($params, '%' . $search . '%', $search, '%' . $search . '%', '%' . $search . '%');
+            $where[] = "(p.title LIKE ? OR ({$unprotected} AND (MATCH(p.title,p.excerpt,p.content_text) AGAINST (? IN NATURAL LANGUAGE MODE) OR (p.content_text IS NULL AND MATCH(p.title,p.excerpt,p.content) AGAINST (? IN NATURAL LANGUAGE MODE)) OR p.excerpt LIKE ? OR COALESCE(p.content_text,p.content) LIKE ?)))";
+            array_push($params, '%' . $search . '%', $search, $search, '%' . $search . '%', '%' . $search . '%');
         }
         $meta = $args['meta'] ?? [];
         if (!is_array($meta) || count($meta) > 10) throw new \InvalidArgumentException('文章元字段查询最多允许十个条件');

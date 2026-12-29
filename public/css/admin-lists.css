@@ -31,12 +31,12 @@
   .admin-collections .admin-posts-table .admin-review-return[open] { width: 100%; }
   .admin-collections .admin-posts-table .admin-review-return form { width: 100%; padding: 6px; box-shadow: none; }
 }
-@media (min-width: 960px) {
-  :lang(en).admin-collections .admin-content .admin-stack .admin-posts-table .admin-post-count { width: 90px; }
-  :lang(en).admin-collections .admin-content .admin-stack .admin-posts-table .admin-post-engagement { width: 108px; white-space: normal; }
+@media (min-width: 1024px) {
+  :lang(en).admin-collections .admin-content .admin-stack .admin-posts-table .admin-post-count { width: 72px; }
+  :lang(en).admin-collections .admin-content .admin-stack .admin-posts-table .admin-post-engagement { width: 128px; }
   :lang(en).admin-collections .admin-media-table th:nth-child(5) { width: 106px; }
 }
-.admin-collections .admin-comment-ops [data-next=APPROVED] { color: var(--success); }
+.admin-collections .admin-comment-ops [data-next=APPROVED] { --action-color: var(--success); color: var(--success); }
 .admin-collections .admin-comment-ops [data-reply] { color: var(--accent); }
 .admin-collections .admin-content .admin-plugin-name { font-size: 15px; font-weight: 500; }
 .admin-collections .admin-content .admin-cat-name-text { font-size: 14px; }
@@ -47,7 +47,7 @@
 .admin-collections .admin-content .admin-media-name { font-size: 14px; }
 .admin-collections .admin-content .admin-media-meta { margin-top: 3px; }
 .settings-section-picker, .post-facts, .post-mobile-reset, .post-choices, .post-select-tools,
-.post-mobile-status, .plugin-mobile-info, .list-site-name, .user-select-caption, .admin-collections .list-search-toggle,
+.post-mobile-status, .plugin-mobile-info, .user-select-caption,
 #postFilters:not([open]) { display: none; }
 .admin-collections .admin-content .admin-posts-list .post-batch-toggle { display: none; }
 .admin-collections .post-paper { min-width: 0; }
@@ -90,12 +90,7 @@
 .admin-collections .admin-content .admin-comment-ops { flex-wrap: wrap; gap: 4px; }
 .admin-collections .admin-content .admin-comment-ops > .btn { padding-inline: 6px; }
 .admin-collections .admin-content .post-state-bar .admin-tab-count { margin-left: 5px; }
-@media (min-width: 1200px) and (max-width: 1320px) {
-  .admin-collections .admin-content .admin-posts-list .admin-table .admin-table-secondary { display: none; }
-  .admin-collections .admin-content .admin-posts-list .admin-table .admin-table-mobile-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
-  .admin-collections .admin-content .admin-posts-list .admin-table .admin-table-mobile-meta a { color: inherit; }
-}
-@media (min-width: 768px) and (max-width: 1199px) {
+@media (min-width: 768px) and (max-width: 1279px) {
   .admin-collections .admin-content .admin-stack .admin-table-wrap .admin-table { min-width: 0; }
   .admin-collections .admin-content .admin-stack .admin-table .admin-table-secondary { display: none; }
   .admin-collections .admin-content .admin-stack .admin-table .admin-table-mobile-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
@@ -104,7 +99,7 @@
   .admin-collections .admin-content .admin-stack .admin-table .admin-col-ops { white-space: normal; }
   .admin-collections .admin-content .admin-stack .admin-order-table .admin-col-ops { width: 192px; }
 }
-@media (min-width: 768px) and (max-width: 959px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .admin-collections .admin-content .post-state-bar .admin-status-tabs { gap: 4px 8px; }
   .admin-collections .admin-content .post-state-bar .admin-tab { padding-inline: 2px; font-size: 13px; }
   .admin-collections .admin-content .admin-stack .admin-posts-table :is(.admin-post-count,.admin-post-engagement),
@@ -114,7 +109,7 @@
   .admin-collections .admin-content .admin-stack .admin-plugins-table .admin-plugin-status-col { width: 120px; }
   .admin-collections .admin-content .admin-stack .admin-plugins-table .admin-row-ops { flex-wrap: wrap; }
 }
-@media (max-width: 959px) {
+@media (max-width: 1023px) {
   .admin-collections .plugin-mobile-info { display: inline; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   .admin-collections .admin-content .admin-plugin-meta:has(.admin-text-danger) { white-space: normal; overflow-wrap: anywhere; }
 }
@@ -144,7 +139,7 @@
     scroll-margin-top: 124px;
   }
 }
-@media (max-width: 959px) {
+@media (max-width: 1023px) {
   .admin-collections:lang(en) .admin-system-settings-form { --settings-picker: block; --settings-tabs: none; }
 }
 @media (max-width: 767px) {
@@ -155,19 +150,11 @@
   display: var(--settings-picker, none); width: 100%; min-height: 44px; font: inherit; font-size: 16px; color: var(--fg);
   background: var(--bg-soft); padding: 0 12px; border: 0; border-radius: 8px; margin-bottom: 22px;
 }
-@media (max-width: 959px) {
+@media (max-width: 1023px) {
   .post-query { flex-wrap: wrap; }
   .admin-collections .post-query .post-secondary { flex-basis: 100%; max-width: none; order: 1; }
 }
 @media (max-width: 767px) {
-  .admin-collections .compact-search { margin: 0; gap: 6px; }
-  .admin-collections .compact-search .list-site-name { display: block; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 16px; }
-  .admin-collections .compact-search .list-search-toggle { display: inline-flex; width: 40px; height: 42px; flex: none; }
-  .admin-collections .compact-search .list-search-toggle[aria-expanded=false] + form,
-  .admin-collections .compact-search:has([aria-expanded=true]) :is(.list-site-name,.list-search-toggle),
-  .admin-collections .admin-topbar-exit span { display: none; }
-  .admin-collections .admin-topbar-exit { width: 40px; min-height: 42px; justify-content: center; }
-  .admin-collections .admin-topbar-search-input { font-size: 16px; min-height: 38px; }
   .admin-collections .admin-main .admin-content { padding: 20px 18px 72px; }
   .admin-collections .admin-content > .admin-stack { gap: 12px; }
   .admin-collections .admin-content .admin-posts-list { row-gap: 0; }
@@ -201,11 +188,13 @@
   .admin-collections .admin-content .admin-nav-menu-select .admin-control { width: 100%; min-width: 0; }
   .admin-collections .admin-content .admin-nav-menu-tools .admin-list-ops { gap: 0; width: auto; }
   .admin-collections .admin-content .admin-media-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 14px; }
-  .admin-collections .admin-content .admin-media-info:has(.grouped-actions) { position: relative; }
-  .admin-collections .admin-media-info .admin-media-ops.grouped-actions { position: absolute; top: -2px; right: 0; }
+  .admin-collections .admin-content .admin-media-info:has(.grouped-actions) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px;
+  }
+  .admin-collections .admin-media-info .admin-media-ops.grouped-actions { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; }
   .admin-collections .admin-content #btnAddExternal span { display: none; }
-  .admin-collections .admin-content .admin-page-head .admin-media-maintenance > summary.btn { font-size: 0; width: 36px; padding: 0; }
-  .admin-media-maintenance > summary::after { content: '•••'; font-size: 13px; }
+  .admin-collections .admin-media-maintenance .media-more-label { display: none; }
+  .admin-collections .admin-media-maintenance .media-more-icon { display: flex; }
   .admin-collections .admin-content .admin-media-toolbar { gap: 10px; margin: 0; }
   .admin-collections .admin-content .admin-media-query { gap: 8px; flex: 1; width: auto; }
   .admin-collections .admin-content .admin-media-query > .admin-date-control { flex: 0 1 122px; min-width: 0; }
@@ -334,13 +323,18 @@
   .admin-collections .admin-content .admin-user-subline { white-space: normal; overflow-wrap: anywhere; }
   .admin-collections .admin-content .admin-stack .admin-table .admin-col-ops .grouped-actions { flex-wrap: nowrap; }
   .admin-collections .list-more {
-    border: 0; background: transparent; color: var(--muted); width: 40px; height: 44px; flex: none;
-    display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+    border: 0; background: transparent; color: var(--muted); width: 44px; height: 44px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; border-radius: 7px;
   }
-  .admin-collections .list-more:hover { background: var(--bg-soft); border-radius: 7px; }
+  @media (hover: hover) and (pointer: fine) {
+    .admin-collections .list-more:hover { color: var(--accent); background: var(--accent-soft); }
+  }
+  .admin-collections .list-more:is(:active, :has(+ :popover-open)),
+  .admin-collections .admin-media-maintenance[open] > .list-more { color: var(--accent); background: var(--accent-soft); }
   .admin-collections .admin-content .list-actions-popup {
-    position: fixed; inset: auto; margin: 0; min-width: 164px; width: max-content; max-width: calc(100vw - 20px);
-    max-height: 80dvh; overflow: auto; overscroll-behavior: contain; padding: 6px;
+    position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: max-content;
+    min-width: min(164px, var(--popup-width, 100vw)); max-width: var(--popup-width, calc(100vw - 16px));
+    max-height: min(80dvh, var(--popup-height, 100dvh)); overflow: auto; overscroll-behavior: contain; padding: 6px;
     background: var(--card); color: var(--fg); border: 0; border-radius: 10px; box-shadow: 0 6px 26px rgb(25 40 60 / 18%);
   }
   .admin-collections .admin-content .list-actions-popup:not(:popover-open) { display: none; }
@@ -350,15 +344,22 @@
     border: 0; background: transparent; color: var(--fg); white-space: normal; text-decoration: none; border-radius: 6px;
   }
   .admin-collections .admin-content .admin-stack .list-actions-popup :is(.admin-icon-danger,.admin-danger-btn,.admin-plugin-uninstall) { color: var(--danger); }
-  .admin-collections .admin-content .admin-stack .list-actions-popup :is(.admin-icon-btn,.btn,.admin-list-action):hover { background: var(--bg-soft); }
+  @media (hover: hover) {
+    .admin-collections .admin-content .admin-stack .list-actions-popup :is(.admin-icon-btn,.btn,.admin-list-action):hover:where(:not(:disabled, [aria-disabled="true"], .is-loading)) {
+      color: var(--action-color); background: color-mix(in srgb, var(--action-color) 10%, transparent); text-decoration: none;
+    }
+  }
+  .admin-collections .admin-content .admin-stack .list-actions-popup :is(.admin-icon-btn,.btn,.admin-list-action):active:where(:not(:disabled, [aria-disabled="true"], .is-loading)) {
+    color: var(--action-color); background: color-mix(in srgb, var(--action-color) 18%, transparent);
+  }
   .admin-collections .admin-content .list-actions-popup .admin-icon-btn[title]::after { content: attr(title); }
   .admin-collections .admin-content .list-actions-popup .admin-inline-form { display: block; width: 100%; }
-  .admin-collections .admin-content .list-actions-popup .admin-review-return[open] form { position: static; width: min(240px,72vw); box-shadow: none; }
+  .admin-collections .admin-content .list-actions-popup .admin-review-return[open] form { position: static; width: min(240px,72vw); max-width: 100%; box-shadow: none; }
   .admin-collections .admin-content .admin-stack .list-actions-popup .admin-review-return[open] button { color: var(--accent); justify-content: center; }
   .admin-collections .admin-content .admin-stack .list-actions-popup .admin-review-return textarea { font-size: 16px; }
   .admin-collections .admin-content .post-facts { display: block; font-size: 12px; color: var(--muted); padding: 8px 12px; line-height: 1.8; border-bottom: 1px solid var(--border); }
 }
-@media (max-width: 360px) {
+@media (max-width: 640px) {
   .admin-collections .admin-main .admin-content { padding-inline: 14px; }
   .admin-collections .admin-content .admin-stack .admin-post-title-line .admin-post-title { font-size: 15px; }
   .admin-collections .admin-content .admin-media-page .admin-page-sub { display: none; }
@@ -368,11 +369,15 @@
   .admin-collections .admin-content .admin-user-avatar-lg { display: none; }
 }
 
-/* List typography and surfaces. Keep the site's accent and dark theme. */
-html:not(.dark) .admin-collections:not(.dark) {
-  --fg: #192636; --muted: #627185; --border: #e6eaf0; --bg-soft: #f5f7fa;
+/* Highlight every checked row, including when the pointer moves to the batch bar. */
+.admin-collections .admin-content .admin-stack .admin-table tbody tr:has(:is(.admin-row-check, .comment-row-check, .admin-user-check):checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
 }
-.admin-collections { font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+.admin-collections .admin-table :is(.admin-post-count, .admin-post-engagement, .admin-list-date),
+.admin-collections .admin-tab-count { font-variant-numeric: tabular-nums; }
+
+/* List typography and surfaces. */
 .admin-collections .admin-content .admin-page-head { min-height: 36px; }
 .admin-collections .admin-content .admin-page-sub { color: var(--muted); }
 .admin-collections .admin-content .admin-page-head .btn { box-shadow: none; line-height: 1.4; padding-block: 6px; }
@@ -382,7 +387,21 @@ html:not(.dark) .admin-collections:not(.dark) {
 .admin-collections .admin-content .admin-table a:is(.admin-post-title,.admin-user-name,.admin-plugin-name):hover { color: var(--accent); }
 .admin-collections .admin-content .admin-status-tabs { border-color: var(--border); }
 .admin-collections .admin-content .admin-status-tabs .admin-tab { color: var(--muted); }
-.admin-collections .admin-content .admin-status-tabs .admin-tab:is(.is-active,[aria-current],:hover) { color: var(--accent); font-weight: 600; }
+.admin-collections .admin-content .admin-status-tabs .admin-tab:is(.is-active,[aria-current]) { color: var(--accent); font-weight: 600; }
+@media (hover: hover) {
+  .admin-collections .admin-content .admin-status-tabs .admin-tab:hover:where(:not(:disabled, .is-active, [aria-current])) {
+    color: var(--accent); background: transparent; box-shadow: inset 0 -2px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .post-query .admin-search button:hover:not(:disabled) { color: var(--accent); }
+}
+/* 插件行内的启用、设置采用描边反馈，保持与页头主按钮的层级差异。 */
+:where(.admin-plugins-table .admin-row-ops) > :is(a.btn-primary,.admin-plugin-activate) {
+  --action-label: var(--accent);
+  --action-hover: var(--accent-soft);
+  --action-pressed: color-mix(in srgb, var(--accent) 18%, transparent);
+  --action-border: var(--accent);
+  background: transparent; border-color: var(--input-border); color: var(--fg); box-shadow: none;
+}
 .admin-collections .admin-content .admin-status-tabs .admin-tab-count { color: inherit; font-weight: 400; font-size: 12px; background: none; padding: 0; min-width: 0; }
 .admin-collections .admin-pagination-pages:has(.active:only-child),
 .admin-collections .admin-pagination:has(.active:only-child) .admin-pagination-total,
@@ -396,22 +415,19 @@ html:not(.dark) .admin-collections:not(.dark) {
   .admin-collections .admin-content .admin-table th:first-child { border-radius: 7px 0 0 7px; }
   .admin-collections .admin-content .admin-table th:last-child { border-radius: 0 7px 7px 0; }
   .admin-collections .admin-content .admin-stack .admin-table tbody tr:nth-child(n) { background: transparent; }
-  .admin-collections .admin-content .admin-stack .admin-table tbody tr:hover { background: var(--bg-soft); }
+  .admin-collections .admin-content .admin-stack .admin-table tbody tr:is(:hover, :focus-within) { background: var(--bg-soft); }
   .admin-collections .admin-content .admin-stack .admin-table tbody td { border: 0; border-bottom: 1px solid var(--border); }
   .admin-collections .admin-content .admin-posts-table :is(.admin-table-filter-link,.admin-post-count,.admin-post-engagement,.admin-list-date) { color: var(--muted); }
   .admin-collections .admin-content .admin-posts-table .admin-table-filter-link:hover { color: var(--accent); }
   .admin-collections .admin-content .admin-stack .admin-posts-table tbody td { padding-block: 16px; }
   .admin-collections .admin-content .admin-stack .admin-posts-table .admin-post-category { width: 132px; }
   .admin-collections .admin-content .admin-posts-table .admin-post-author { width: 82px; }
-  .admin-collections .admin-content .admin-stack .admin-plugins-table .admin-row-ops > :is(a.btn-primary,.admin-plugin-activate) {
-    background: transparent; border-color: var(--input-border); color: var(--fg); box-shadow: none;
-  }
   .admin-collections .admin-content .post-state-bar .admin-status-tabs { gap: 4px 18px; }
   .admin-collections .admin-content .post-state-bar .admin-tab { padding-inline: 0; }
   .admin-collections .admin-content .post-state-bar .admin-tab-count { margin-left: 4px; }
   .admin-collections .filters-closed .post-reset { display: none; }
 }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .admin-collections .filters-closed .post-paper {
     display: grid; grid-template-columns: 1fr minmax(230px, 29%); gap: 0 16px;
     align-items: end; border-bottom: 1px solid var(--border);
@@ -424,17 +440,9 @@ html:not(.dark) .admin-collections:not(.dark) {
 }
 
 @media (max-width: 767px) {
-  .admin-collections:not(.admin-drawer-open) .admin-sidebar { box-shadow: none; }
-  .admin-collections .admin-topbar { padding-inline: 5px 12px; gap: 3px; }
-  .admin-collections .admin-topbar .admin-drawer-toggle { width: 40px; height: 44px; }
-  .admin-collections .admin-sidebar .admin-topbar-logout { padding: 6px 14px; border-top: 1px solid var(--border); }
-  .admin-collections .admin-sidebar .admin-topbar-exit { width: 100%; min-height: 44px; justify-content: flex-start; }
-  .admin-collections .admin-sidebar .admin-topbar-exit span { display: inline; }
   .admin-collections .admin-content .admin-stack .admin-page-head .list-select { padding-inline: 4px; font-size: 14px; color: var(--accent); }
   .admin-collections .admin-content .admin-stack .admin-page-head .admin-head-actions { gap: 7px; }
-  .admin-collections .admin-content .list-more { justify-content: flex-end; padding-right: 1px; width: 40px; }
-  .admin-collections .admin-content .list-more svg { width: 20px; height: 20px; }
-  .admin-collections .admin-content .admin-page-head .list-more { height: 36px; }
+  .admin-collections .admin-content .admin-page-head .list-more { width: 44px; height: 44px; padding: 0; }
   .admin-collections .admin-content .admin-stack .admin-page-head .grouped-actions { gap: 0; }
   .admin-collections .admin-content .admin-page-head .btn-primary { padding-inline: 12px; }
   .admin-collections .admin-content .admin-stack .admin-table .admin-table-mobile-meta { font-size: 13px; line-height: 1.55; }
@@ -516,7 +524,7 @@ html:not(.dark) .admin-collections:not(.dark) {
   .admin-collections .admin-content .admin-stack .admin-table .admin-comment-mobile-meta { flex-wrap: nowrap; gap: 7px; }
   .admin-collections .admin-content .admin-comment-mobile-meta a { flex: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .admin-collections .admin-content .admin-comment-ops > .btn { min-height: 36px; padding: 5px 10px; border-radius: 7px; font-size: 14px; }
-  .admin-collections .admin-content .admin-comment-ops > [data-next=APPROVED] { background: color-mix(in srgb,var(--success) 10%,var(--card)); }
+  :where(.admin-collections .admin-content .admin-comment-ops) > [data-next=APPROVED] { --action-hover: color-mix(in srgb, var(--success) 15%, transparent); background: color-mix(in srgb,var(--success) 10%,var(--card)); }
   .admin-collections .admin-content .list-actions-popup .admin-comment-details { margin: 0; text-align: left; }
   .admin-collections .admin-content .list-actions-popup .admin-comment-details summary { font-size: 14px; padding: 11px 12px; }
   .admin-collections .admin-content .list-actions-popup .admin-comment-source { white-space: normal; overflow-wrap: anywhere; padding-inline: 12px; }
@@ -555,7 +563,7 @@ html:not(.dark) .admin-collections:not(.dark) {
   }
   .admin-collections .admin-content .admin-plugins-table .admin-plugin-status-col .badge-accent { color: var(--accent); font-size: 12px; }
   .admin-collections .admin-content .admin-stack .admin-plugins-table .admin-row-ops > :is(a.btn-primary,.admin-plugin-activate) {
-    background: transparent; box-shadow: none; border: 1px solid var(--input-border); color: var(--fg); min-height: 36px; padding-inline: 12px; border-radius: 7px;
+    min-height: 36px; padding-inline: 12px; border-radius: 7px;
   }
   .admin-collections .admin-content .admin-stack :is(.admin-pages-table,.admin-tags-table,.admin-categories-table,.admin-order-table) tbody td:first-child:not([colspan]) {
     position: relative; padding-left: 46px;
@@ -592,7 +600,7 @@ html:not(.dark) .admin-collections:not(.dark) {
   .admin-collections .admin-content .admin-system-settings-form .label { font-size: 14px; color: var(--fg); font-weight: 500; }
   .admin-collections .admin-content .admin-settings-panels .admin-form-grid { gap: 20px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 640px) {
   .admin-collections .admin-content .admin-users-list .admin-page-sub { display: none; }
   .admin-collections .admin-content .admin-stack .admin-users-list .admin-page-head .btn { padding-inline: 5px; font-size: 13px; }
 }
@@ -618,8 +626,6 @@ html:not(.dark) .admin-collections:not(.dark) {
   .admin-collections .admin-content .admin-media-maintenance-menu #btnAddExternal span { display: inline; }
   .admin-collections .admin-content .admin-media-maintenance-menu #btnAddExternal { width: 100%; border: none; background: transparent; }
 
-  .admin-collections .admin-content .admin-media-info:has(.grouped-actions) .admin-media-name { padding-right: 36px; }
-
   .admin-collections .admin-content .admin-media-toolbar:has(.media-filter-toggle[aria-expanded=true]) {
     display: grid; grid-template-columns: 1fr auto auto; align-items: center;
   }
@@ -633,7 +639,7 @@ html:not(.dark) .admin-collections:not(.dark) {
   .admin-collections .admin-content .admin-stack .admin-plugins-table .admin-plugin-status-col .badge { min-height: 0; }
   .admin-collections .admin-content .admin-user-name-row { flex-wrap: wrap; }
 }
-@media (max-width: 360px) {
+@media (max-width: 640px) {
   .admin-collections .admin-content .admin-stack .admin-posts-table .admin-table-mobile-meta { font-size: 12px; column-gap: 6px; }
   .admin-collections .admin-posts-table .admin-table-mobile-meta time::before { margin-right: 6px; }
 }

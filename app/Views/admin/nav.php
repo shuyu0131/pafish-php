@@ -21,12 +21,12 @@ $hidden = count(array_filter($items, static fn (array $item): bool => (int) $ite
         <?php endforeach; ?>
       </select>
     </label>
-    <div class="admin-list-ops">
-      <?php if (empty($selectedMenu['is_primary'])): ?><button type="button" class="btn btn-ghost" id="navMenuPrimary"><?= e(t('admin.set_as_primary_menu')) ?></button><?php endif; ?>
-      <button type="button" class="btn btn-ghost" id="navMenuEdit"><?= e(t('admin.rename')) ?></button>
-      <button type="button" class="btn btn-ghost" id="navMenuClone"><?= e(t('admin.duplicate_menu')) ?></button>
-      <button type="button" class="btn btn-ghost" id="navMenuCreate"><?= admin_icon('plus', 14) ?><?= e(t('admin.new_menu')) ?></button>
-      <button type="button" class="btn btn-ghost" id="navMenuDelete" <?= count($menus ?? []) <= 1 ? 'disabled' : '' ?>><?= e(t('common.delete')) ?></button>
+    <div class="admin-list-ops admin-nav-menu-actions">
+      <?php if (empty($selectedMenu['is_primary'])): ?><button type="button" class="btn btn-ghost btn-sm" id="navMenuPrimary"><?= admin_icon('pin', 14) ?><?= e(t('admin.set_as_primary_menu')) ?></button><?php endif; ?>
+      <button type="button" class="btn btn-ghost btn-sm" id="navMenuEdit"><?= admin_icon('pen', 14) ?><?= e(t('admin.rename')) ?></button>
+      <button type="button" class="btn btn-ghost btn-sm" id="navMenuClone"><?= admin_icon('copy', 14) ?><?= e(t('admin.duplicate_menu')) ?></button>
+      <button type="button" class="btn btn-outline btn-sm" id="navMenuCreate"><?= admin_icon('plus', 14) ?><?= e(t('admin.new_menu')) ?></button>
+      <button type="button" class="btn btn-ghost btn-sm admin-icon-danger" id="navMenuDelete" <?= count($menus ?? []) <= 1 ? 'disabled' : '' ?>><?= admin_icon('trash', 14) ?><?= e(t('common.delete')) ?></button>
     </div>
   </div>
 

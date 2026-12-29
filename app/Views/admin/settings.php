@@ -57,7 +57,7 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
       <div class="admin-form-grid">
         <div class="admin-field">
           <label class="label" for="setting-site_name"><?= e(t('admin.site_name_e72ec8')) ?></label>
-          <input class="input" type="text" id="setting-site_name" name="site_name" value="<?= e($textVal('site_name')) ?>" placeholder="纸鱼博客" maxlength="100">
+          <input class="input" type="text" id="setting-site_name" name="site_name" value="<?= e($textVal('site_name')) ?>" placeholder="<?= e(t('admin.site_name_e72ec8')) ?>" maxlength="100">
         </div>
         <div class="admin-field">
           <label class="label" for="setting-site_subtitle"><?= e(t('admin.subtitle')) ?></label>
@@ -110,10 +110,12 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
     </div>
     <div class="card admin-form-card">
       <h2 class="admin-card-title"><?= e(t('admin.accounts_and_registration')) ?></h2>
+      <input type="hidden" name="allow_registration" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="allow_registration" value="true" <?= $boolVal('allow_registration', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.allow_registration_the_registration_page_is_unavailable_when')) ?></span>
       </label>
+      <input type="hidden" name="require_email_verify" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="require_email_verify" value="true" <?= $boolVal('require_email_verify', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.require_an_email_verification_code_for_registration_email')) ?></span>
@@ -149,18 +151,22 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
     <section id="settings-content" data-settings-panel="content" aria-label="<?= e(t('admin.content_and_comments')) ?>">
     <div class="card admin-form-card">
       <h2 class="admin-card-title"><?= e(t('admin.comments_and_lists')) ?></h2>
+      <input type="hidden" name="comments_enabled" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="comments_enabled" value="true" <?= $boolVal('comments_enabled', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.enable_comments')) ?></span>
       </label>
+      <input type="hidden" name="comments_need_review" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="comments_need_review" value="true" <?= $boolVal('comments_need_review', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.require_review_before_displaying_new_comments')) ?></span>
       </label>
+      <input type="hidden" name="comments_captcha_enabled" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="comments_captcha_enabled" value="true" <?= $boolVal('comments_captcha_enabled', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.require_an_image_captcha_for_guest_comments_signed')) ?></span>
       </label>
+      <input type="hidden" name="comments_honeypot_enabled" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="comments_honeypot_enabled" value="true" <?= $boolVal('comments_honeypot_enabled', 'true') ? 'checked' : '' ?>>
         <span><?= e(t('admin.enable_the_invisible_spam_honeypot_recommended')) ?></span>
@@ -240,11 +246,12 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
         </div>
       </div>
       <p class="admin-field-hint"><?= e(t('admin.re_enter_the_password_when_changing_the_host')) ?></p>
-      <button type="button" id="testSmtpBtn" class="btn btn-outline"><?= e(t('admin.send_test_email')) ?></button>
+      <button type="button" id="testSmtpBtn" class="btn btn-success"><?= e(t('admin.send_test_email')) ?></button>
       <p id="testSmtpMsg" role="status" class="admin-settings-msg" hidden></p>
     </div>
     <div class="card admin-form-card">
       <h2 class="admin-card-title"><?= e(t('admin.email_notifications_new_comments')) ?></h2>
+      <input type="hidden" name="notify_email_enabled" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="notify_email_enabled" value="true" <?= $boolVal('notify_email_enabled', 'false') ? 'checked' : '' ?>>
         <span><?= e(t('admin.enable_email_notifications_smtp_required')) ?></span>
@@ -267,6 +274,7 @@ $keywordsText = $listText('comment_spam_keywords', "\n");
     </div>
     <div class="card admin-form-card">
       <h2 class="admin-card-title"><?= e(t('admin.public_api')) ?></h2>
+      <input type="hidden" name="api_enabled" value="false">
       <label class="admin-check-row">
         <input type="checkbox" name="api_enabled" value="true" <?= $boolVal('api_enabled', 'false') ? 'checked' : '' ?>>
         <span><?= e(t('admin.enable_the_public_api_json_endpoints_for_third')) ?></span>

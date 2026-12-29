@@ -56,7 +56,7 @@
   var slugAuto = document.getElementById("fSlugAuto");
   var tagIds = (initial.tagIds || []).map(String);
   var newTagNames = [];
-  var pending = null;          // null | draft | publish | schedule | auto
+  var pending = null;          // null | draft | publish | schedule | auto | autosave
   var manualRequestToken = null;
   var autoRequestToken = null;
   var lastSavedAt = null;      // 'HH:mm'
@@ -65,9 +65,6 @@
   var composer = null;
   var currentCategory = String(initial.categoryId || "");
   var modal = { open: false, mode: "insert", tab: "upload", page: 1, q: "", total: 0, uploading: false, request: 0, searchTimer: null };
-  var catOpen = false;
-  var catQuery = "";
-  var catActive = 0;
   var editorExtensions = Array.isArray(window.PAFISH_EDITOR_EXTENSIONS) ? window.PAFISH_EDITOR_EXTENSIONS : [];
   var hiddenCustomFieldKeys = Array.isArray(DATA.hiddenCustomFieldKeys) ? DATA.hiddenCustomFieldKeys.map(String) : [];
   var preservedCustomFields = [];
@@ -79,6 +76,7 @@
     slug: $("#fSlug"),
     excerpt: $("#fExcerpt"),
     content: $("#fContent"),
+    contentVersion: $("#fContentVersion"),
     template: $("#fTemplate"),
     coverUrl: $("#fCoverUrl"),
     autoCover: $("#fAutoCover"),
@@ -87,7 +85,7 @@
     coverImg: $("[data-cover-preview] img"),
     newCatWrap: $("[data-new-cat-wrap]"),
     newCatInput: $("#fNewCategory"),
-    catSelect: $("#catSelect"),
+    catSelect: $("#fCategory"),
     tagsSelected: $("#tagsSelected"),
     tagsAll: $("#tagsAll"),
     tagInput: $("#fTagInput"),
@@ -135,13 +133,17 @@
       type: "post",
       mount: mount,
       field: els.content,
+      lockUrl: DATA.lockUrl || "",
+      collabUrl: DATA.collabUrl || "",
+      collabActive: DATA.collabActive,
+      draftKey: DATA.draftKey, sharedUrl: DATA.sharedUrl,
       placeholder: DATA.uploadUrl ? window.pafishT("js.start_writing_drag_or_paste_images_to_upload") : window.pafishT("js.start_writing"),
       previewUrl: DATA.previewUrl,
       uploadUrl: DATA.uploadUrl,
       externalMedia: false,
       csrf: CSRF,
       onMedia: function (request) { openModal("insert", request); },
-      onChange: function () { autoRequestToken = null; },
+      onChange: noteChange,
     });
     return;
   }
@@ -179,8 +181,8 @@
       els.template.value !== (initial.template || "default") ||
       els.coverUrl.value !== (initial.coverUrl || "") ||
       els.autoCover.checked !== !!initial.autoCover ||
-      currentCategory !== (initial.categoryId || "") ||
-      JSON.stringify(tagIds) !== JSON.stringify(initial.tagIds || []) ||
+      currentCategory !== String(initial.categoryId || "") ||
+      JSON.stringify(tagIds) !== JSON.stringify((initial.tagIds || []).map(String)) ||
       newTagNames.length > 0 ||
       currentCategory === "__new__" ||
       els.pinned.checked !== !!initial.isPinned ||
@@ -200,7 +202,7 @@
     els.errorBox.dataset.field = field || "";
     els.errorBox.textContent = msg;
     els.errorBox.hidden = false;
-    if (composer) composer.revealError();
+    if (composer) composer.revealError(field);
   }
   function clearError() { els.errorBox.hidden = true; }
   function updatePendingUI() {
@@ -218,17 +220,32 @@
       if (composer) composer.syncReview();
     }
   }
+  var statusTimer;
+  function noteChange() {
+    autoRequestToken = null;
+    if (!els.autosave) return;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(updateAutosave, 250);
+  }
   function updateAutosave() {
     if (!els.autosave) return;
-    if (pending === "auto") {
-      els.autosave.textContent = window.pafishT("js.autosaving");
+    var state = 'idle';
+    var text = window.pafishT('js.autosave_every_60_seconds');
+    if (pending) {
+      state = 'saving';
+      text = window.pafishT(pending === 'autosave' ? 'js.autosaving' : 'common.saving');
     } else if (autosaveFailed) {
-      els.autosave.textContent = window.pafishT("js.autosave_failed_please_save_manually");
-    } else if (lastSavedAt !== null) {
-      els.autosave.textContent = window.pafishT("js.autosaved") + lastSavedAt + (isDirty() ? window.pafishT("js.unsaved_changes_remain") : "");
-    } else {
-      els.autosave.textContent = window.pafishT("js.autosave_every_60_seconds");
+      state = 'error';
+      text = window.pafishT('js.autosave_failed_please_save_manually');
+    } else if (isDirty() || els.scheduledAt.value !== (DATA.scheduledAt || '')) {
+      state = 'dirty';
+      text = window.pafishT('js.unsaved');
+    } else if (lastSavedAt) {
+      state = 'saved';
+      text = window.pafishT('js.autosaved') + lastSavedAt;
     }
+    els.autosave.dataset.state = state;
+    if (els.autosave.textContent !== text) els.autosave.textContent = text;
   }
 
   // ---------- 保存 ----------
@@ -246,6 +263,7 @@
     p.set("excerpt", els.excerpt.value.trim());
     p.set("content", editorValue());
     p.set("content_format", $("#fContentFormat").value);
+    if (els.contentVersion) p.set("content_version", els.contentVersion.value);
     p.set("template", els.template.value);
     p.set("cover_url", els.coverUrl.value.trim());
     p.set("auto_cover", els.autoCover.checked ? "1" : "0");
@@ -283,41 +301,59 @@
 
   function submit(action) {
     if (!validatePost()) return;
+    var shared = window.__pafishEditor?.collaboration?.();
+    if (shared && (!shared.ready || shared.canSave === false)) { shared.show(); return; }
     if (action === "schedule" && !els.scheduledAt.value) { showError(window.pafishT("js.choose_a_scheduled_publication_time")); return; }
     pending = action;
     updatePendingUI();
+    updateAutosave();
     manualRequestToken = manualRequestToken || requestToken();
 
+    var submitted = buildPayload(action);
+    if (shared) shared.prepare(submitted);
+    submitted.set('_idempotency', manualRequestToken);
     fetch(DATA.saveUrl, {
       method: "POST",
       headers: { "X-Requested-With": "XMLHttpRequest" },
-      body: (function () { var p = buildPayload(action); p.set("_idempotency", manualRequestToken); return p; }()),
+      body: submitted,
     })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
         if (!d.ok) throw new Error(d.error || window.pafishT("js.save_failed"));
         manualRequestToken = null;
+        if (els.contentVersion && typeof d.contentVersion === "number") els.contentVersion.value = String(d.contentVersion);
         var published = d.status === "PUBLISHED";
         var submissionSent = DATA.submissionMode && action === "publish";
         var destination = DATA.submissionMode
           ? (submissionSent ? DATA.listUrl : DATA.editUrl.replace("{id}", d.id))
           : (published ? DATA.listUrl : DATA.editUrl.replace("{id}", d.id));
         var message = d.message || (published ? window.pafishT("js.post_published") : (action === "draft" ? window.pafishT("js.draft_saved") : window.pafishT("js.post_saved")));
+        window.__pafishEditor?.saved?.(submitted, d.contentVersion);
+        if (shared && submitted.has('collab_continue') && action === 'draft') {
+          shared.resume(d.contentVersion);
+          pending = null;
+          updatePendingUI(); updateAutosave();
+          window.pafishNotify(message, false);
+          return;
+        }
         pafishToastNavigate(destination, message, "success");
       })
       .catch(function (e) {
+        if (shared) shared.resume();
         showError(e.message || window.pafishT("js.save_failed"));
         pending = null;
         updatePendingUI();
+        updateAutosave();
       });
   }
 
   // 自动保存：仅编辑模式，每 60 秒（dirty 且标题非空、且正文或外链至少有一项时）
   function checkAutosave() {
+    if (window.__pafishEditor?.collaboration?.()) return;
     if (DATA.autosaveEnabled === false || !isEdit || pending || (window.__pafishEditor && !window.__pafishEditor.isReady())) return;
     if (!isDirty() || !els.title.value.trim()) return;
     if (!editorValue().trim() && !els.externalUrl.value.trim()) return;
-    pending = "auto";
+    pending = 'autosave';
     autoRequestToken = autoRequestToken || requestToken();
     var savedPayload = buildPayload("auto");
     var requestPayload = new URLSearchParams(savedPayload);
@@ -334,6 +370,10 @@
         lastSavedAt = nowTime();
         autosaveFailed = false;
         autoRequestToken = null;
+        if (els.contentVersion && typeof d.contentVersion === "number") {
+          els.contentVersion.value = String(d.contentVersion);
+          savedPayload.set('content_version', els.contentVersion.value);
+        }
         // 回填实际存储值：自动取到的图只更新预览，不落进地址框。
         // 旧响应不覆盖请求期间的新输入或移除操作。
         if (typeof d.coverUrl === "string" && els.coverUrl.value.trim() === savedPayload.get("cover_url") &&
@@ -346,6 +386,7 @@
         }
         // 基线取发送时的快照；请求期间继续输入的内容仍视为未保存。
         autosavedPayload = savedPayload.toString();
+        window.__pafishEditor?.saved?.(savedPayload, d.contentVersion);
       })
       .catch(function () {
         if (!autosaveFailed) {
@@ -360,85 +401,8 @@
   }
 
   // ---------- 分类选择 ----------
-  function catOptionList() {
-    var q = catQuery.trim().toLowerCase();
-    var list = [{ value: "", label: window.pafishT("js.uncategorized"), depth: -1 }];
-    categories.forEach(function (c) {
-      if (!q || c.name.toLowerCase().indexOf(q) !== -1) {
-        list.push({ value: String(c.id), label: c.name, depth: c.depth });
-      }
-    });
-    if (DATA.allowNewCategories) list.push({ value: "__new__", label: window.pafishT("js.new_category_b0de4a"), depth: -1 });
-    return list;
-  }
-  function catCurrentLabel() {
-    if (currentCategory === "__new__") return window.pafishT("js.new_category_b0de4a");
-    if (currentCategory === "") return window.pafishT("js.uncategorized");
-    var hit = categories.filter(function (c) { return String(c.id) === currentCategory; })[0];
-    return hit ? hit.name : window.pafishT("js.uncategorized");
-  }
-  function renderCatSelect() {
-    var list = catOptionList();
-    els.catSelect.dataset.open = catOpen ? "1" : "0";
-    var html = ("<button type=\"button\" class=\"admin-cat-trigger\" id=\"catTrigger\" title=\"" + window.pafishI18n.escape(window.pafishT("js.choose_category")) + "\" aria-label=\"" + window.pafishI18n.escape(window.pafishT("js.choose_category")) + "\">") +
-      '<span class="admin-cat-label">' + esc(catCurrentLabel()) + "</span>" +
-      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="admin-cat-chevron"><path d="m6 9 6 6 6-6"/></svg></button>';
-    if (catOpen) {
-      html += '<div class="admin-cat-panel">';
-      if (categories.length >= 6) {
-        html += '<div class="admin-cat-search"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>' +
-          ("<input class=\"input\" id=\"catSearch\" placeholder=\"搜索分类…\" value=\"") + esc(catQuery) + '"></div>';
-      }
-      html += '<div class="admin-cat-list" role="listbox">';
-      if (list.length === 0) html += ("<p class=\"admin-cat-empty\">" + window.pafishI18n.escape(window.pafishT("js.no_matching_categories")) + "</p>");
-      list.forEach(function (opt, i) {
-        var sel = opt.value === currentCategory;
-        html += '<button type="button" role="option" data-cat-val="' + esc(opt.value) + '"' +
-          ' class="admin-cat-item' + (i === catActive ? " admin-cat-active" : "") + (sel ? " admin-cat-selected" : "") + '"' +
-          ' style="padding-left:' + (opt.depth > 0 ? 0.65 + opt.depth * 0.95 : 0.65) + 'rem">' +
-          (opt.depth > 0 ? '<span class="admin-cat-branch">└</span>' : "") +
-          "<span>" + esc(opt.label) + "</span>" +
-          (sel ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" class="admin-cat-check"><path d="M20 6 9 17l-5-5"/></svg>' : "") +
-          "</button>";
-      });
-      html += "</div></div>";
-    }
-    els.catSelect.innerHTML = html;
-    els.newCatWrap.hidden = currentCategory !== "__new__";
-
-    var trigger = $("#catTrigger", els.catSelect);
-    if (trigger) trigger.addEventListener("click", function () { catOpen = !catOpen; renderCatSelect(); });
-    var search = $("#catSearch", els.catSelect);
-    if (search) {
-      search.focus();
-      search.addEventListener("input", function () { catQuery = search.value; catActive = 0; renderCatSelect(); });
-    }
-    $$(".admin-cat-item", els.catSelect).forEach(function (item) {
-      item.addEventListener("mousedown", function (e) { e.preventDefault(); chooseCat(item.getAttribute("data-cat-val")); });
-      item.addEventListener("mouseenter", function () {
-        catActive = $$(".admin-cat-item", els.catSelect).indexOf(item);
-        $$(".admin-cat-item", els.catSelect).forEach(function (x, i) { x.classList.toggle("admin-cat-active", i === catActive); });
-      });
-    });
-    if (trigger) {
-      trigger.addEventListener("keydown", function (e) {
-        if (!catOpen) {
-          if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); catOpen = true; renderCatSelect(); }
-          return;
-        }
-        var list2 = catOptionList();
-        if (e.key === "ArrowDown") { e.preventDefault(); catActive = Math.min(catActive + 1, list2.length - 1); renderCatSelect(); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); catActive = Math.max(catActive - 1, 0); renderCatSelect(); }
-        else if (e.key === "Enter") { e.preventDefault(); var opt = list2[catActive]; if (opt) chooseCat(opt.value); }
-        else if (e.key === "Escape") { catOpen = false; renderCatSelect(); }
-      });
-    }
-  }
-  function chooseCat(v) {
-    currentCategory = v;
-    catOpen = false;
-    catQuery = "";
-    renderCatSelect();
+  function syncCategory() {
+    els.newCatWrap.hidden = els.catSelect.value !== "__new__";
   }
 
   // ---------- 标签 ----------
@@ -446,10 +410,12 @@
     var i = tagIds.indexOf(String(id));
     if (i === -1) tagIds.push(String(id)); else tagIds.splice(i, 1);
     renderTags();
+    noteChange();
   }
   function removeNewTag(name) {
     newTagNames = newTagNames.filter(function (n) { return n !== name; });
     renderTags();
+    noteChange();
   }
   function addTag() {
     var parts = els.tagInput.value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
@@ -466,6 +432,7 @@
     });
     els.tagInput.value = "";
     renderTags();
+    noteChange();
   }
   function renderTags() {
     var sel = "";
@@ -558,7 +525,7 @@
       var next = row.nextElementSibling || row.previousElementSibling;
       row.remove();
       (next ? $("[data-cf-key]", next) : $("#btnAddField")).focus({ preventScroll: true });
-      autoRequestToken = null;
+      noteChange();
     });
     els.customFields.appendChild(row);
     return row;
@@ -590,6 +557,7 @@
     if (!DATA.uploadUrl || modal.uploading) return;
     modal.open = true;
     modal.mode = mode2 || "insert";
+    gallery.open(request);
     modal.imagesOnly = modal.mode === 'cover' || !!(request && request.imagesOnly);
     modal.tab = modal.imagesOnly ? "library" : "upload";
     modal.page = 1;
@@ -647,10 +615,7 @@
     modalErrorHidden();
     var hint = $("[data-mupload-hint]");
     if (hint) hint.textContent = window.pafishT("js.uploading");
-    uploadFile(f)
-      .then(function (j) {
-        pick(j.url, j.mime, j.originalName || f.name);
-      })
+    gallery.upload(files, uploadFile, pick, hint)
       .catch(function (e) {
         els.modalError.textContent = e.message || window.pafishT("js.upload_failed");
         els.modalError.hidden = false;
@@ -711,6 +676,7 @@
         });
       });
     }
+    gallery.mark();
     var pages = Math.max(1, Math.ceil(total / 24));
     var pager = els.libPager;
     if (pages <= 1) {
@@ -736,10 +702,12 @@
       return;
     }
     if (modal.imagesOnly && !isImage(mime)) return;
+    if (gallery.add(url, metadata, !metadata)) return;
     if (window.__pafishEditor && window.__pafishEditor.insertMedia(url, mime, name, metadata) === false) return;
     closeModal();
   }
 
+  var gallery = window.PafishEditors?.galleryPicker(els.modalEl, closeModal);
   var imageUrlForm = window.PafishEditors ? window.PafishEditors.bindImageUrl(els.modalEl, pick) : null;
   $('[data-media-browse]').addEventListener('click', function () { $('#mediaFile').click(); });
 
@@ -763,7 +731,9 @@
     setAutoCoverUrl(initial.autoCoverUrl || "");
     initial.autoCover = els.autoCover.checked;
     renderTags();
-    renderCatSelect();
+    els.catSelect.value = currentCategory;
+    currentCategory = els.catSelect.value;
+    syncCategory();
     editorExtensions.forEach(function (extension) {
       if (extension && typeof extension.init === "function") extension.init({ initial: initial, data: DATA, elements: els });
     });
@@ -787,8 +757,9 @@
     });
     els.slug.addEventListener("input", function () { slugTouched = true; if (slugAuto) slugAuto.value = "0"; });
     // 内容变化后更新自动保存令牌。
+    els.form.addEventListener("change", noteChange);
     els.form.addEventListener("input", function () {
-      autoRequestToken = null;
+      noteChange();
       if (!composer || els.errorBox.hidden) return;
       var field = els.errorBox.dataset.field;
       if ((field === "title" && els.title.value.trim()) ||
@@ -825,12 +796,21 @@
     window.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
+        if (e.isComposing || e.repeat || modal.open || document.querySelector('.admin-modal-backdrop:not([hidden]), dialog[open]')) return;
         submit(isEdit ? "auto" : "draft");
       }
     });
 
+    // 分类（原生 select）
+    els.catSelect.addEventListener("change", function () {
+      currentCategory = els.catSelect.value;
+      syncCategory();
+      if (currentCategory === "__new__") els.newCatInput.focus();
+    });
+
     // 标签输入
     els.tagInput.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
       if (e.key === "Enter" || e.key === "," || e.key === "，") {
         e.preventDefault();
         addTag();
@@ -897,14 +877,6 @@
     if (DATA.autosaveEnabled !== false && isEdit) setInterval(checkAutosave, 60000);
     updateAutosave();
   }
-
-  // 点击外部关闭分类面板
-  document.addEventListener("mousedown", function (e) {
-    if (catOpen && !els.catSelect.contains(e.target)) {
-      catOpen = false;
-      renderCatSelect();
-    }
-  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

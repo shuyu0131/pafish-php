@@ -84,7 +84,7 @@ final class DashboardController extends AdminController
         $pendingComments = (int) DB::value("SELECT COUNT(*) FROM comments c JOIN posts p ON p.id=c.post_id WHERE p.author_id=? AND p.deleted_at IS NULL AND c.status='PENDING'", [$userId]);
         $stats = [
             ['label' => t('admin.my_posts'), 'value' => (int) $posts['total'], 'icon' => 'file-text', 'url' => '/admin/posts'],
-            ['label' => t('admin.draft'), 'value' => (int) $posts['drafts'], 'icon' => 'pen', 'url' => '/admin/posts'],
+            ['label' => t('admin.draft'), 'value' => (int) $posts['drafts'], 'icon' => 'pen', 'url' => '/admin/posts?status=DRAFT'],
             ['label' => t('admin.pending_comments'), 'value' => $pendingComments, 'icon' => 'message', 'url' => '/admin/comments'],
             ['label' => t('admin.post_views'), 'value' => (int) $posts['views'], 'icon' => 'eye', 'url' => null],
         ];

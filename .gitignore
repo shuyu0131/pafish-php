@@ -25,7 +25,28 @@ Thumbs.db
 
 # 构建产物（发布包，随 GitHub Release 分发）
 /dist/
-/tests/
+/tests/*
+!/tests/installer.php
+!/tests/upgrade-legacy-schema.php
+!/tests/schema-contract.php
+!/tests/blocks-render.php
+!/tests/blocks-save.php
+!/tests/content-history-lock.php
+!/tests/ai-content.php
+!/tests/admin-i18n.cjs
+!/tests/admin-lists.cjs
+!/tests/admin-editor-covers.cjs
+!/tests/admin-editor-host.cjs
+!/tests/admin-editor-image-url.cjs
+!/tests/admin-editor-lock.cjs
+!/tests/Fixtures/
+/tests/Fixtures/*
+!/tests/Fixtures/legacy-v1.2.3/
+/tests/Fixtures/legacy-v1.2.3/*
+!/tests/Fixtures/legacy-v1.2.3/schema.sql
+!/tests/Fixtures/MySql.php
+!/tests/Fixtures/SchemaSnapshot.php
+!/tests/Fixtures/i18n.cjs
 
 # 发布包与变更记录不进入主系统仓库
 *.zip

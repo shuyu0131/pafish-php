@@ -115,10 +115,22 @@ final class Content
 
     public static function format(mixed $format): string
     {
-        if (!is_string($format) || !in_array($format, ['markdown', 'html'], true)) {
+        if (!is_string($format) || !in_array($format, ['markdown', 'html', 'blocks'], true)) {
             throw new \RuntimeException('正文格式无效');
         }
         return $format;
+    }
+
+    /** 保存前规范化正文：HTML 走净化，块文档走校验与序列化，Markdown 原样。 */
+    public static function normalize(string $content, string $format): string
+    {
+        if ($format === 'blocks') {
+            return \Pafish\Services\Blocks\Document::toJson(\Pafish\Services\Blocks\Document::parse($content));
+        }
+        if ($format === 'html') {
+            return self::sanitize($content);
+        }
+        return $content;
     }
 
     public static function sanitize(string $html): string
@@ -172,6 +184,15 @@ final class Content
 
     public static function render(string $content, string $format = 'markdown'): string
     {
+        if ($format === 'blocks') {
+            try {
+                $document = \Pafish\Services\Blocks\Document::parse($content);
+            } catch (\Throwable $e) {
+                \Pafish\Core\Logger::error('块文档解析失败：' . $e->getMessage());
+                return '';
+            }
+            return \Pafish\Services\Blocks\Renderer::render($document);
+        }
         if ($format !== 'html') {
             return Markdown::render($content);
         }
@@ -182,6 +203,13 @@ final class Content
 
     public static function plain(string $content, string $format = 'markdown'): string
     {
+        if ($format === 'blocks') {
+            try {
+                return \Pafish\Services\Blocks\PlainText::fromDocument(\Pafish\Services\Blocks\Document::parse($content));
+            } catch (\Throwable) {
+                return '';
+            }
+        }
         $html = self::render($content, $format);
         $html = (string) preg_replace('#</(?:p|h[1-6]|li|tr|blockquote|pre)>|<br\s*/?>#i', ' ', $html);
         return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));

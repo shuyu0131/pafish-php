@@ -131,6 +131,13 @@ final class PagesController extends AdminController
         try {
             $result = $this->savePage($body, $id > 0 ? $id : null);
         } catch (\RuntimeException $e) {
+            if ($e instanceof \Pafish\Services\ContentConflictException) {
+                if ($this->isAjax($request)) {
+                    return $this->json($response, ['error' => $e->getMessage(), 'code' => 'CONTENT_CONFLICT', 'currentVersion' => $e->currentVersion()], 409);
+                }
+                $this->flash('error', $e->getMessage());
+                return $this->redirect($response, "/admin/pages/{$id}/edit");
+            }
             if ($this->isAjax($request)) {
                 return $this->json($response, ['error' => $e->getMessage()], 400);
             }
@@ -141,7 +148,7 @@ final class PagesController extends AdminController
         \Pafish\Core\Cache::clearPrefix('nav.');
 
         if ($this->isAjax($request)) {
-            return $this->json($response, ['ok' => true, 'id' => $result['id']]);
+            return $this->json($response, ['ok' => true, 'id' => $result['id'], 'contentVersion' => (int) ($result['contentVersion'] ?? 1)]);
         }
         $this->flash('success', $result['created'] ? t('admin.page_saved') : t('admin.page_updated'));
         return $this->redirect($response, "/admin/pages/{$result['id']}/edit");
@@ -162,6 +169,7 @@ final class PagesController extends AdminController
             foreach (DB::fetchAll('SELECT id FROM nav_items WHERE page_id = ? FOR UPDATE', [$id]) as $nav) {
                 \Pafish\Services\MediaReferences::forget('nav', (int) $nav['id']);
             }
+            \Pafish\Services\ContentCollaboration::purge('page', $id);
             DB::execute('DELETE FROM pages WHERE id = ?', [$id]);
             if ($id > 0) \Pafish\Services\MediaReferences::forget('page', $id);
         });
@@ -207,6 +215,18 @@ final class PagesController extends AdminController
     {
         $stored = $id !== null ? DB::fetchOne('SELECT * FROM pages WHERE id=? FOR UPDATE', [$id]) : null;
         if ($id !== null && $stored === null) throw new \RuntimeException(t('admin.page_not_found'));
+        // 乐观锁：客户端带回 content_version 且与库中不一致，说明内容已被其它窗口或用户修改。
+        if ($stored !== null && isset($body['content_version']) && is_scalar($body['content_version'])
+            && trim((string) $body['content_version']) !== '') {
+            $expectedVersion = (int) $body['content_version'];
+            $currentVersion = (int) ($stored['content_version'] ?? 1);
+            if ($expectedVersion > 0 && $expectedVersion !== $currentVersion) {
+                throw new \Pafish\Services\ContentConflictException($currentVersion);
+            }
+        }
+        if ($stored !== null) {
+            \Pafish\Services\ContentCollaboration::checkSave('page', $id, (int) $stored['content_version'], $body);
+        }
         $seo = \Pafish\Services\Content::seoFields($body, $stored ?? []);
         $title = trim((string) ($body['title'] ?? ''));
         if ($title === '') {
@@ -250,25 +270,42 @@ final class PagesController extends AdminController
         $content = (string) ($body['content'] ?? '');
         if (mb_strlen($content) > 16000000) throw new \RuntimeException(t('admin.content_is_too_long'));
         if ($contentFormat === 'html') $content = \Pafish\Services\Content::sanitize($content);
+        if ($contentFormat === 'blocks' && trim($content) !== '') $content = \Pafish\Services\Content::normalize($content, 'blocks');
+        $contentText = \Pafish\Services\Content::plain($content, $contentFormat);
 
         if ($id !== null) {
+            if ((string) $stored['content'] !== $content || (string) $stored['content_format'] !== $contentFormat) {
+                $revisionSource = ((string) $stored['content_format'] !== 'blocks' && $contentFormat === 'blocks') ? 'import' : 'save';
+                $summary = $revisionSource === 'import' ? '转为块文档前的原文' : '保存前自动备份';
+                if (isset($body['collab_room'])) {
+                    $revisionSource = 'collab';
+                    $summary = '协作保存前快照 · 操作版本 ' . (int) $body['collab_revision'];
+                }
+                \Pafish\Services\ContentHistory::record('page', (int) $stored['id'], [
+                    'title' => (string) $stored['title'],
+                    'content' => (string) $stored['content'],
+                    'content_format' => (string) $stored['content_format'],
+                    'content_text' => $stored['content_text'] ?? null,
+                ], (int) (\Pafish\Core\Auth::id() ?? 0), $revisionSource, $summary);
+            }
             PermalinkRedirects::recordEntityChange('page', $stored, array_replace($stored, ['slug' => $slug, 'status' => $status]));
             DB::execute(
-                'UPDATE pages SET title = ?, slug = ?, content = ?, content_format = ?, status = ?, template = ?, allow_comments=?, seo_title=?, meta_description=?, updated_at = NOW() WHERE id = ?',
-                [$title, $slug, $content, $contentFormat, $status, $template, (int) (bool) $allowComments, $seo['seo_title'], $seo['meta_description'], $id]
+                'UPDATE pages SET title = ?, slug = ?, content = ?, content_format = ?, content_text = ?, status = ?, template = ?, allow_comments=?, seo_title=?, meta_description=?, updated_at = NOW(), content_version = content_version + 1 WHERE id = ?',
+                [$title, $slug, $content, $contentFormat, $contentText, $status, $template, (int) (bool) $allowComments, $seo['seo_title'], $seo['meta_description'], $id]
             );
-            return ['id' => $id, 'created' => false];
+            \Pafish\Services\ContentCollaboration::checkpoint('page', $id, $body, $content, $contentFormat);
+            return ['id' => $id, 'created' => false, 'contentVersion' => (int) DB::value('SELECT content_version FROM pages WHERE id = ?', [$id])];
         }
 
         // 新建：发布时记录 published_at
         $publishedAt = $status === 'PUBLISHED' ? date('Y-m-d H:i:s') : null;
         DB::execute(
-            'INSERT INTO pages (title, slug, content, content_format, status, template, published_at, allow_comments, seo_title, meta_description, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())',
-            [$title, $slug, $content, $contentFormat, $status, $template, $publishedAt, (int) (bool) $allowComments, $seo['seo_title'], $seo['meta_description']]
+            'INSERT INTO pages (title, slug, content, content_format, content_text, status, template, published_at, allow_comments, seo_title, meta_description, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())',
+            [$title, $slug, $content, $contentFormat, $contentText, $status, $template, $publishedAt, (int) (bool) $allowComments, $seo['seo_title'], $seo['meta_description']]
         );
         $newId = (int) DB::pdo()->lastInsertId();
         PermalinkRedirects::forgetPaths(Permalinks::paths('page', ['slug' => $slug]));
-        return ['id' => $newId, 'created' => true];
+        return ['id' => $newId, 'created' => true, 'contentVersion' => 1];
     }
 }

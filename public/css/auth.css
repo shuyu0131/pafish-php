@@ -89,9 +89,16 @@ body.auth-body {
 .auth-link-btn:focus-visible,
 .auth-links a:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(13, 110, 253, .2); }
 .btn-primary { border-color: var(--auth-accent); background: var(--auth-accent); color: #fff; }
-.btn-primary:hover { border-color: var(--auth-accent-hover); background: var(--auth-accent-hover); }
 .btn-outline { border-color: var(--auth-accent); background: var(--auth-surface); color: var(--auth-accent); }
-.btn-outline:hover { border-color: var(--auth-accent-hover); background: #e7f1ff; color: var(--auth-accent-hover); }
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) { border-color: var(--auth-accent-hover); background: var(--auth-accent-hover); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--auth-accent-hover); background: #e7f1ff; color: var(--auth-accent-hover); }
+}
+.btn-primary:active:not(:disabled) { border-color: #0a53be; background: #0a53be; }
+.btn-outline:active:not(:disabled) { border-color: var(--auth-accent-hover); background: #d8e8ff; color: var(--auth-accent-hover); }
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}
 .btn:disabled { cursor: default; opacity: .65; }
 .auth-submit, .auth-wide { width: 100%; }
 

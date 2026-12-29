@@ -44,6 +44,7 @@ $robots = is_string($frontMeta['robots'] ?? null) ? $frontMeta['robots'] : '';
 $ogMeta = is_array($frontMeta['og'] ?? null) ? $frontMeta['og'] : [];
 $twitterMeta = is_array($frontMeta['twitter'] ?? null) ? $frontMeta['twitter'] : [];
 $jsonLd = $frontMeta['jsonLd'] ?? [];
+$alternateMarkdown = is_string($frontMeta['alternate'] ?? null) ? $frontMeta['alternate'] : '';
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -60,6 +61,7 @@ $jsonLd = $frontMeta['jsonLd'] ?? [];
 <?php if ($desc !== ''): ?><meta name="description" content="<?= e($desc) ?>"><?php endif; ?>
 <?php if ($robots !== ''): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif; ?>
 <?php if ($canonical !== ''): ?><link rel="canonical" href="<?= e($canonical) ?>"><?php endif; ?>
+<?php if ($alternateMarkdown !== ''): ?><link rel="alternate" type="text/markdown" href="<?= e($alternateMarkdown) ?>"><?php endif; ?>
 <?php /* OG / canonical（控制器默认值可由 frontend_meta 过滤器覆盖） */ if ($ogMeta !== []): ?>
 <meta property="og:type" content="<?= e($ogMeta['type'] ?? 'website') ?>">
 <meta property="og:title" content="<?= e($ogMeta['title'] ?? $fullTitle) ?>">

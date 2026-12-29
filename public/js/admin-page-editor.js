@@ -76,6 +76,10 @@
       type: "page",
       mount: mount,
       field: content,
+      lockUrl: DATA.lockUrl || "",
+      collabUrl: DATA.collabUrl || "",
+      collabActive: DATA.collabActive,
+      draftKey: DATA.draftKey, sharedUrl: DATA.sharedUrl,
       placeholder: window.pafishT("js.write_page_content_here_markdown_supported"),
       previewUrl: DATA.previewUrl,
       uploadUrl: DATA.uploadUrl,
@@ -89,6 +93,7 @@
   function openModal(request) {
     if (modal.uploading) return;
     modal.open = true;
+    gallery.open(request);
     modal.imagesOnly = !!(request && request.imagesOnly);
     modal.tab = modal.imagesOnly ? 'library' : 'upload';
     modal.page = 1;
@@ -142,8 +147,7 @@
     var help = $('[data-mupload-hint]').textContent;
     var hint = $("[data-mupload-hint]");
     if (hint) hint.textContent = window.pafishT("js.uploading");
-    uploadFile(f)
-      .then(function (j) { pick(j.url, j.mime, j.originalName || f.name); })
+    gallery.upload(files, uploadFile, pick, hint)
       .catch(function (e) {
         var me = $("[data-mupload-error]");
         me.textContent = e.message || window.pafishT("js.upload_failed");
@@ -211,6 +215,7 @@
         });
       });
     }
+    gallery.mark();
     var pages = Math.max(1, Math.ceil(total / 24));
     var pager = $("[data-lib-pager]");
     if (pages <= 1) {
@@ -230,6 +235,7 @@
   }
   function pick(url, mime, name, metadata) {
     if (modal.imagesOnly && !isImage(mime)) return;
+    if (gallery.add(url, metadata, !metadata)) return;
     if (window.__pafishEditor && window.__pafishEditor.insertMedia(url, mime, name, metadata) === false) return;
     closeModal();
   }
@@ -237,6 +243,8 @@
   // ---------- 保存 ----------
   function submit(action) {
     if (pending) return;
+    var shared = window.__pafishEditor?.collaboration?.();
+    if (shared && (!shared.ready || shared.canSave === false)) { shared.show(); return; }
     if (window.__pafishEditor && !window.__pafishEditor.isReady()) { showError(window.pafishT("js.the_editor_is_loading_or_uploading_please_wait")); return; }
     clearError();
     if (!title.value.trim()) { showError(window.pafishT("js.enter_a_page_title")); return; }
@@ -245,6 +253,7 @@
     btns.forEach(function (b) { b.disabled = true; });
     content.value = editorValue();
     var fd = new FormData(form);
+    if (shared) shared.prepare(fd);
     fd.set("_csrf", CSRF);
     fd.set("status", action === "publish" ? "PUBLISHED" : "DRAFT");
     fetch(form.action, { method: "POST", body: fd, headers: { "X-Requested-With": "XMLHttpRequest" } })
@@ -253,18 +262,27 @@
         pending = null;
         btns.forEach(function (b) { b.disabled = false; });
         if (res.ok && res.j && res.j.ok) {
+          window.__pafishEditor?.saved?.(fd, res.j.contentVersion);
+          if (shared && fd.has('collab_continue') && action === 'draft') {
+            shared.resume(res.j.contentVersion);
+            window.pafishNotify(window.pafishT('js.page_saved'), false);
+            return;
+          }
           pafishToastNavigate(DATA.listUrl, window.pafishT("js.page_saved"), "success");
         } else {
+          if (shared) shared.resume();
           showError((res.j && res.j.error) || window.pafishT("js.unable_to_save_please_try_again"));
         }
       })
       .catch(function () {
+        if (shared) shared.resume();
         pending = null;
         btns.forEach(function (b) { b.disabled = false; });
         showError(window.pafishT("js.network_error_unable_to_save"));
       });
   }
 
+  var gallery = window.PafishEditors?.galleryPicker($('#mediaModal'), closeModal);
   var imageUrlForm = window.PafishEditors ? window.PafishEditors.bindImageUrl($('#mediaModal'), pick) : null;
   $('[data-media-browse]').addEventListener('click', function () { $('#mediaFile').click(); });
 

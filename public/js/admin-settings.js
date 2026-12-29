@@ -4,7 +4,7 @@
   if (!form) return;
   var tabs = Array.from(form.querySelectorAll('[data-settings-group]'));
   var panels = Array.from(form.querySelectorAll('[data-settings-panel]'));
-  var saveBtn = document.getElementById('saveSettingsBtn');
+  var saveButtons = Array.from(form.elements).filter(function (field) { return field.type === 'submit'; });
   var errBox = document.getElementById('settingsError');
   var status = document.getElementById('settingsSaveStatus');
   // 页头那份保存入口的状态文字（与末尾的 settingsSaveStatus 同步）。
@@ -18,12 +18,23 @@
     return Array.from(new FormData(form)).filter(function (pair) { return pair[0] !== '_csrf'; });
   }
   function dirty() { return JSON.stringify(snapshot()) !== JSON.stringify(baseline); }
-  function setStatus(text) {
-    status.textContent = text;
-    if (headStatus) headStatus.textContent = text;
+  function setStatus(text, state) {
+    [status, headStatus].forEach(function (label) {
+      if (!label) return;
+      label.textContent = text;
+      label.dataset.state = state || '';
+    });
   }
   function updateStatus() {
-    setStatus(dirty() ? window.pafishT("js.unsaved") : '');
+    if (!saving) setStatus(dirty() ? window.pafishT('js.unsaved') : '', 'dirty');
+  }
+  function setSaving(active) {
+    saving = active;
+    form.setAttribute('aria-busy', String(active));
+    saveButtons.forEach(function (button) {
+      button.disabled = active;
+      button.textContent = window.pafishT(active ? 'common.saving' : 'js.save_settings');
+    });
   }
   function activate(key, updateUrl) {
     if (!tabs.some(function (tab) { return tab.dataset.settingsGroup === key; })) key = 'basic';
@@ -47,15 +58,33 @@
   function restoreGroup() { activate(location.hash.replace(/^#settings-/, ''), false); }
   restoreGroup();
   window.addEventListener('hashchange', restoreGroup);
-  form.addEventListener('input', updateStatus);
+  form.addEventListener('input', function (event) {
+    if (event.target.validity?.valid) event.target.removeAttribute('aria-invalid');
+    clearError();
+    updateStatus();
+  });
+  form.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && !event.isComposing) {
+      event.preventDefault();
+      if (!saving && !event.repeat) form.requestSubmit();
+    }
+  });
   form.addEventListener('change', updateStatus);
   window.addEventListener('beforeunload', function (event) {
     if (dirty()) { event.preventDefault(); event.returnValue = ''; }
   });
 
+  function inView(element) {
+    if (!element || !element.getClientRects().length) return false;
+    var bounds = element.getBoundingClientRect();
+    return bounds.top >= 56 && bounds.bottom <= window.innerHeight;
+  }
   function showError(error) {
-    errBox.textContent = error.message || window.pafishT("common.operation_failed_retry");
+    if (inView(headStatus)) form.prepend(errBox);
+    else status.parentElement.append(errBox);
+    errBox.textContent = error instanceof TypeError ? window.pafishT('js.network_error') : error.message || window.pafishT('common.operation_failed_retry');
     errBox.hidden = false;
+    if (!inView(errBox)) window.pafishToast(errBox.textContent, 'error');
   }
   function clearError() { errBox.hidden = true; errBox.textContent = ''; }
   async function post(url, data) {
@@ -74,8 +103,9 @@
     if (invalid) {
       var panel = invalid.closest('[data-settings-panel]');
       if (panel) activate(panel.dataset.settingsPanel, true);
+      invalid.setAttribute('aria-invalid', 'true');
+      invalid.scrollIntoView({block: 'center'});
       invalid.reportValidity();
-      invalid.focus();
       return;
     }
     var submitted = snapshot();
@@ -87,9 +117,8 @@
     data.set('blocked_emails', JSON.stringify(Array.from(new Set(emails))));
     var keywords = String(data.get('comment_spam_keywords') || '').split(/[,，\r\n]+/).map(function (word) { return word.trim(); }).filter(Boolean);
     data.set('comment_spam_keywords', JSON.stringify(Array.from(new Set(keywords))));
-    saving = true;
-    saveBtn.disabled = true;
-    saveBtn.textContent = window.pafishT("common.saving");
+    setSaving(true);
+    setStatus('');
     try {
       var result = await post(form.action, data);
       // Only clear secrets that have not been edited during the request.
@@ -102,15 +131,19 @@
         if (saved) saved[1] = '';
       });
       baseline = submitted;
-      updateStatus();
-      if (!dirty()) setStatus(window.pafishT("js.saved_cdfab9"));
-      if (window.pafishToast) window.pafishToast(window.pafishT("js.settings_saved"), 'success');
+      if (dirty()) setStatus(window.pafishT('js.unsaved'), 'dirty');
+      else {
+        setStatus(window.pafishT('js.saved_cdfab9'), 'saved');
+        if (!inView(headStatus) && !inView(status)) window.pafishToast(window.pafishT('js.settings_saved'), 'success');
+      }
       if (result.locale && result.locale !== window.pafishI18n.locale) {
         if (!dirty()) location.reload();
         else setStatus(window.pafishT('js.language_saved_reload'));
       }
-    } catch (error) { showError(error); }
-    finally { saving = false; saveBtn.disabled = false; saveBtn.textContent = window.pafishT("js.save_settings"); }
+    } catch (error) {
+      setStatus(window.pafishT('js.save_failed'), 'error');
+      showError(error);
+    } finally { setSaving(false); }
   });
 
   var testBtn = document.getElementById('testSmtpBtn');

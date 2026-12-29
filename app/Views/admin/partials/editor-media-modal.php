@@ -35,5 +35,12 @@
         <div class="admin-media-url-actions"><button type="submit" class="btn btn-primary"><?= e(t('js.insert')) ?></button></div>
       </form>
     </div>
+    <div class="admin-gallery-selection" data-gallery-selection hidden>
+      <div class="admin-gallery-strip" data-gallery-strip></div>
+      <div class="admin-gallery-actions">
+        <span data-gallery-count role="status"></span>
+        <button type="button" class="btn btn-primary" data-gallery-confirm></button>
+      </div>
+    </div>
   </div>
 </div>

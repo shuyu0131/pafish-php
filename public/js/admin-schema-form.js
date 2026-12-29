@@ -1341,7 +1341,7 @@
 
       // 只有窄屏才是抽屉。桌面端这些元素被 CSS 收掉，此时不该改 body 状态。
       function isNarrow() {
-        return window.matchMedia("(max-width: 900px)").matches;
+        return window.matchMedia("(max-width: 1023px)").matches;
       }
 
       function open() {
@@ -1375,7 +1375,7 @@
       });
 
       // 从窄屏切换到桌面时关闭抽屉。
-      var mq = window.matchMedia("(max-width: 900px)");
+      var mq = window.matchMedia("(max-width: 1023px)");
       var onChange = function () { if (!isNarrow()) { close(); } };
       if (mq.addEventListener) { mq.addEventListener("change", onChange); }
       else if (mq.addListener) { mq.addListener(onChange); }

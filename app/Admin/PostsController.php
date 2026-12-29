@@ -262,6 +262,13 @@ final class PostsController extends AdminController
             $this->flash('error', $message);
             return $this->redirect($response, $id > 0 ? "/admin/posts/{$id}/edit" : '/admin/posts/new');
         } catch (\RuntimeException $e) {
+            if ($e instanceof \Pafish\Services\ContentConflictException) {
+                if ($this->isAjax($request)) {
+                    return $this->json($response, ['error' => $e->getMessage(), 'code' => 'CONTENT_CONFLICT', 'currentVersion' => $e->currentVersion()], 409);
+                }
+                $this->flash('error', $e->getMessage());
+                return $this->redirect($response, "/admin/posts/{$id}/edit");
+            }
             if ($this->isAjax($request)) {
                 return $this->json($response, ['error' => $e->getMessage()], 400);
             }
@@ -278,7 +285,7 @@ final class PostsController extends AdminController
             default => $published ? t('admin.post_published') : ($result['created'] ? t('admin.post_saved') : t('admin.post_updated')),
         };
         if ($this->isAjax($request)) {
-            return $this->json($response, ['ok' => true, 'id' => $result['id'], 'status' => $result['status'], 'message' => $statusMessage, 'coverUrl' => $result['coverUrl'] ?? '', 'coverAuto' => (bool) ($result['coverAuto'] ?? false)]);
+            return $this->json($response, ['ok' => true, 'id' => $result['id'], 'status' => $result['status'], 'message' => $statusMessage, 'coverUrl' => $result['coverUrl'] ?? '', 'coverAuto' => (bool) ($result['coverAuto'] ?? false), 'contentVersion' => (int) ($result['contentVersion'] ?? 1)]);
         }
         $this->flash('success', $statusMessage);
         return $this->redirect($response, $published ? '/admin/posts' : "/admin/posts/{$result['id']}/edit");
@@ -362,6 +369,7 @@ final class PostsController extends AdminController
                             foreach (DB::fetchAll('SELECT id FROM nav_items WHERE post_id = ? FOR UPDATE', [(int) $row['id']]) as $nav) {
                                 \Pafish\Services\MediaReferences::forget('nav', (int) $nav['id']);
                             }
+                            \Pafish\Services\ContentCollaboration::purge('post', (int) $row['id']);
                             DB::execute('DELETE FROM posts WHERE id = ?', [$row['id']]);
                             \Pafish\Services\MediaReferences::forget('post', (int) $row['id']);
                         }
@@ -544,7 +552,19 @@ final class PostsController extends AdminController
                 throw new \RuntimeException(t('admin.you_do_not_have_permission_to_edit_this'));
             }
         }
+        // 乐观锁：客户端带回 content_version 且与库中不一致，说明内容已被其它窗口或用户修改。
+        if ($stored !== null && isset($body['content_version']) && is_scalar($body['content_version'])
+            && trim((string) $body['content_version']) !== '') {
+            $expectedVersion = (int) $body['content_version'];
+            $currentVersion = (int) ($stored['content_version'] ?? 1);
+            if ($expectedVersion > 0 && $expectedVersion !== $currentVersion) {
+                throw new \Pafish\Services\ContentConflictException($currentVersion);
+            }
+        }
 
+        if ($stored !== null) {
+            \Pafish\Services\ContentCollaboration::checkSave('post', $id, (int) $stored['content_version'], $body);
+        }
         if ($userSubmission) {
             // 投稿者只能改写作内容与分类标签；管理字段始终取已保存值。
             [$manualCover, $autoCoverOn] = $stored !== null ? self::coverEditorState($stored) : ['', false, ''];
@@ -590,6 +610,7 @@ final class PostsController extends AdminController
         $contentFormat = \Pafish\Services\Content::format($body['content_format'] ?? ($id !== null ? (DB::value('SELECT content_format FROM posts WHERE id = ?', [$id]) ?: 'markdown') : 'markdown'));
         $content = (string) ($body['content'] ?? '');
         if ($contentFormat === 'html') $content = \Pafish\Services\Content::sanitize($content);
+        if ($contentFormat === 'blocks' && trim($content) !== '') $content = \Pafish\Services\Content::normalize($content, 'blocks');
         $extensionMeta = null;
         if (array_key_exists('extension_meta', $body)) {
             $extensionMeta = is_array($body['extension_meta']) ? $body['extension_meta'] : json_decode((string) $body['extension_meta'], true);
@@ -764,6 +785,7 @@ final class PostsController extends AdminController
             $contentFormat = \Pafish\Services\Content::format($before['contentFormat'] ?? $contentFormat);
             $template = self::templateForSave($before['template'] ?? $template, $stored);
             if ($contentFormat === 'html') $content = \Pafish\Services\Content::sanitize($content);
+            if ($contentFormat === 'blocks' && trim($content) !== '') $content = \Pafish\Services\Content::normalize($content, 'blocks');
             // 正文为空只在「同时没有外链」时才非法：过滤器可能把外链补上或清掉，
             // 所以这里要用过滤后的值重新判断，不能沿用入口处的结论。
             if (($content === '' && $externalUrl === '' && !$hasExtensionContent)
@@ -793,16 +815,18 @@ final class PostsController extends AdminController
             }
         }
 
+        $contentText = \Pafish\Services\Content::plain($content, $contentFormat);
+
         if ($id === null) {
             $created = true;
             $pdo = DB::pdo();
             $stmt = $pdo->prepare(
-                'INSERT INTO posts (title, slug, excerpt, content, content_format, cover_url, status, review_note, reviewed_by, reviewed_at, published_at,
+                'INSERT INTO posts (title, slug, excerpt, content, content_format, content_text, cover_url, status, review_note, reviewed_by, reviewed_at, published_at,
                     is_pinned, category_pinned, password, external_url, custom_fields, author_id, category_id, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
-                $title, $slug, $excerpt, $content, $contentFormat, $coverUrl !== '' ? $coverUrl : null,
+                $title, $slug, $excerpt, $content, $contentFormat, $contentText, $coverUrl !== '' ? $coverUrl : null,
                 $status, $reviewNote, $reviewedBy, $reviewedAt, $publishedAt, $isPinned ? 1 : 0, $categoryPinned ? 1 : 0,
                 $password, $externalUrl !== '' ? $externalUrl : null, $customFields,
                 $authorId, $categoryId, $now, $now,
@@ -831,6 +855,20 @@ final class PostsController extends AdminController
             if (!$existing) {
                 throw new \RuntimeException(t('admin.post_not_found'));
             }
+            if ((string) $existing['content'] !== $content || (string) $existing['content_format'] !== $contentFormat) {
+                $revisionSource = ((string) $existing['content_format'] !== 'blocks' && $contentFormat === 'blocks') ? 'import' : 'save';
+                $summary = $revisionSource === 'import' ? '转为块文档前的原文' : '保存前自动备份';
+                if (isset($body['collab_room'])) {
+                    $revisionSource = 'collab';
+                    $summary = '协作保存前快照 · 操作版本 ' . (int) $body['collab_revision'];
+                }
+                \Pafish\Services\ContentHistory::record('post', (int) $existing['id'], [
+                    'title' => (string) $existing['title'],
+                    'content' => (string) $existing['content'],
+                    'content_format' => (string) $existing['content_format'],
+                    'content_text' => $existing['content_text'] ?? null,
+                ], (int) (\Pafish\Core\Auth::id() ?? 0), $revisionSource, $summary);
+            }
             $previousStatus = (string) $existing['status'];
             // auto（自动保存）：保留原状态与发布时间；投稿者编辑已发布内容时重新进入审核。
             if ($action === 'auto' && !($userSubmission && $existing['status'] === 'PUBLISHED' && Settings::get('submissions_need_review', 'true') !== 'false')) {
@@ -846,12 +884,12 @@ final class PostsController extends AdminController
                 'published_at' => $publishedAt,
             ]));
             DB::execute(
-                'UPDATE posts SET title = ?, slug = ?, excerpt = ?, content = ?, content_format = ?, cover_url = ?, status = ?,
+                'UPDATE posts SET title = ?, slug = ?, excerpt = ?, content = ?, content_format = ?, content_text = ?, cover_url = ?, status = ?,
                     review_note = ?, reviewed_by = ?, reviewed_at = ?, published_at = ?, is_pinned = ?, category_pinned = ?, password = ?, external_url = ?,
-                    custom_fields = ?, category_id = ?, updated_at = ?
+                    custom_fields = ?, category_id = ?, updated_at = ?, content_version = content_version + 1
                  WHERE id = ?',
                 [
-                    $title, $slug, $excerpt, $content, $contentFormat, $coverUrl !== '' ? $coverUrl : null,
+                    $title, $slug, $excerpt, $content, $contentFormat, $contentText, $coverUrl !== '' ? $coverUrl : null,
                     $status, $reviewNote, $reviewedBy, $reviewedAt, $publishedAt, $isPinned ? 1 : 0, $categoryPinned ? 1 : 0,
                     $password, $externalUrl !== '' ? $externalUrl : null, $customFields,
                     $categoryId, $now, $id,
@@ -863,6 +901,7 @@ final class PostsController extends AdminController
                 is_array($decodedFields = json_decode((string) $customFields, true)) ? $decodedFields : []);
             if ($extensionMeta !== null) \Pafish\Services\EntityMeta::saveEditorFields('post', $id, $extensionMeta);
             self::replaceTags($id, $tagIds);
+            \Pafish\Services\ContentCollaboration::checkpoint('post', $id, $body, $content, $contentFormat);
             \Pafish\Services\MediaReferences::sync('post', $id);
             $payload = self::postPayload($id, $title, $slug, $status, $publishedAt, $categoryId, $externalUrl, $isPinned, $categoryPinned, $action, $previousStatus, $seo + ['allow_comments' => $allowComments, 'template' => $template]);
         }
@@ -885,7 +924,7 @@ final class PostsController extends AdminController
             'extensions' => $extensions,
         ]);
 
-        return ['id' => $id, 'status' => $status, 'created' => $created, 'coverUrl' => $coverUrl, 'coverAuto' => $coverAuto];
+        return ['id' => $id, 'status' => $status, 'created' => $created, 'coverUrl' => $coverUrl, 'coverAuto' => $coverAuto, 'contentVersion' => (int) DB::value('SELECT content_version FROM posts WHERE id = ?', [$id])];
     }
 
     private function renderEditor(Request $request, Response $response, ?array $post, bool $submissionMode = false): Response
@@ -971,6 +1010,7 @@ final class PostsController extends AdminController
                             foreach (DB::fetchAll('SELECT id FROM nav_items WHERE post_id = ? FOR UPDATE', [$id]) as $nav) {
                                 \Pafish\Services\MediaReferences::forget('nav', (int) $nav['id']);
                             }
+                            \Pafish\Services\ContentCollaboration::purge('post', (int) $id);
                             DB::execute('DELETE FROM posts WHERE id = ?', [$id]);
                             \Pafish\Services\MediaReferences::forget('post', $id);
                             return $events;

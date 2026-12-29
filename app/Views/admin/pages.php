@@ -15,13 +15,16 @@
   </div>
 
   <form class="admin-list-toolbar admin-list-filter-form" action="<?= e(url_to('/admin/pages')) ?>" method="get" role="search">
-    <input type="search" class="input" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_title_or_url')) ?>" autocomplete="off">
-    <select class="input" name="status" aria-label="<?= e(t('admin.filter_status')) ?>" onchange="this.form.submit()">
+    <div class="admin-filter-search">
+      <?= admin_icon('search', 16) ?>
+      <input type="search" class="input" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_title_or_url')) ?>" aria-label="<?= e(t('admin.search_title_or_url')) ?>" autocomplete="off">
+    </div>
+    <select class="input admin-filter-select" name="status" aria-label="<?= e(t('admin.filter_status')) ?>" onchange="this.form.submit()">
       <option value=""><?= e(t('admin.all_statuses')) ?></option>
       <option value="PUBLISHED"<?= ($filters['status'] ?? '') === 'PUBLISHED' ? ' selected' : '' ?>><?= e(t('admin.published')) ?></option>
       <option value="DRAFT"<?= ($filters['status'] ?? '') === 'DRAFT' ? ' selected' : '' ?>><?= e(t('admin.draft')) ?></option>
     </select>
-    <button class="btn btn-primary" type="submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 16) ?><span><?= e(t('admin.filter')) ?></span></button>
+    <button class="btn btn-outline" type="submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 16) ?><span><?= e(t('admin.filter')) ?></span></button>
     <?php if (($filters['q'] ?? '') !== '' || ($filters['status'] ?? '') !== ''): ?><a class="btn btn-ghost" href="<?= e(url_to('/admin/pages')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
   </form>
 

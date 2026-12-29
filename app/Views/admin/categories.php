@@ -59,11 +59,11 @@ $canEdit = in_array($role ?? '', ['ADMIN', 'EDITOR'], true);
                       <span class="admin-muted">/<?= e($c['slug']) ?></span>
                     </div>
                     <?php if (!empty($c['description'])): ?>
-                      <div class="admin-post-meta"><?= e($c['description']) ?></div>
+                      <div class="admin-cat-desc" style="padding-left:<?= $depth * 18 + 42 ?>px"><?= e($c['description']) ?></div>
                     <?php endif; ?>
                   </td>
-                  <td class="admin-col-sm">
-                    <span class="badge"><?= (int) ($counts[(int) $c['id']] ?? 0) ?></span>
+                  <td class="admin-col-sm admin-col-count">
+                    <?= (int) ($counts[(int) $c['id']] ?? 0) ?>
                   </td>
                   <td class="admin-col-ops">
                     <div class="admin-row-ops">

@@ -7,7 +7,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.plugins')) ?></h1>
-      <span class="admin-page-sub"><?= (int) $pluginTotal ?></span>
+      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $pluginTotal ?> <?= e(t('admin.items')) ?> · <?= e(t('admin.active')) ?> <?= (int) $pluginActive ?></p>
     </div>
     <div class="admin-head-actions">
       <a class="btn btn-outline" href="<?= e(url_to('/admin/extensions/data')) ?>"><?= e(t('admin.extension_tables')) ?></a>
@@ -61,7 +61,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
                     <?php endif; ?>
                     <?php if (!empty($p['builtin'])): ?><span class="badge badge-primary admin-plugin-builtin"><?= e(t('admin.built_in')) ?></span><?php endif; ?>
                     <?php if ($p['active'] && ($p['frontendUrl'] ?? '') !== ''): ?>
-                      <a class="admin-resource-link admin-plugin-front-link" href="<?= e(url_to((string) $p['frontendUrl'])) ?>" target="_blank" rel="noopener noreferrer" aria-label="打开<?= e($p['title']) ?>前台页面" title="<?= e(t('admin.open_public_page')) ?>"><?= admin_icon('external-link', 13) ?></a>
+                      <a class="admin-resource-link admin-plugin-front-link" href="<?= e(url_to((string) $p['frontendUrl'])) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= e(t('admin.open_public_page') . ': ' . $p['title']) ?>" title="<?= e(t('admin.open_public_page')) ?>"><?= admin_icon('external-link', 13) ?></a>
                     <?php endif; ?>
                   </div>
                   <div class="admin-plugin-meta<?= $p['error'] !== null ? ' plugin-error' : '' ?>">
@@ -92,7 +92,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
                 </td>
                 <td class="admin-col-sm admin-plugin-secondary" data-label="<?= e(t('admin.version')) ?>">
                   <?php if ($p['version'] !== ''): ?>v<?= e($p['version']) ?><?php endif; ?>
-                  <div class="admin-muted" style="font-size: 11px;">API v<?= (int) $p['apiVersion'] ?></div>
+                  <div class="admin-muted admin-plugin-api">API v<?= (int) $p['apiVersion'] ?></div>
                   <?php if (is_array($p['update'] ?? null)): ?><span class="badge badge-accent"><?= e(t('admin.update_available_v')) ?><?= e($p['update']['version']) ?></span><?php endif; ?>
                 </td>
                 <td class="admin-col-ops" data-label="<?= e(t('common.actions')) ?>">
@@ -126,7 +126,7 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
     <div class="admin-modal admin-install-dialog" role="dialog" aria-modal="true" aria-labelledby="plugin-install-title">
       <div class="admin-modal-head admin-install-head">
         <h2 class="admin-modal-title" id="plugin-install-title"><?= e(t('admin.install_plugin')) ?></h2>
-        <button type="button" class="admin-icon-btn" data-modal-close aria-label="<?= e(t('admin.close_installation_panel')) ?>" title="<?= e(t('admin.close_installation_panel')) ?>">×</button>
+        <button type="button" class="admin-icon-btn" data-modal-close aria-label="<?= e(t('admin.close_installation_panel')) ?>" title="<?= e(t('admin.close_installation_panel')) ?>"><?= admin_icon('x', 16) ?></button>
       </div>
       <div class="admin-modal-body admin-install-body">
         <input type="file" id="pluginZipInput" accept=".zip" hidden>
@@ -151,6 +151,12 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
 (function () {
   "use strict";
   var CSRF = <?= json_encode($pluginCsrf) ?>;
+  var URLS = <?= json_encode([
+      'activate' => url_to('/admin/plugins/activate'),
+      'deactivate' => url_to('/admin/plugins/deactivate'),
+      'uninstall' => url_to('/admin/plugins/uninstall'),
+      'install' => url_to('/admin/plugins/install'),
+  ], JSON_UNESCAPED_SLASHES) ?>;
   try { sessionStorage.removeItem("pluginMsg"); } catch (e) {}
   function showMsg(text, isError) {
     if (typeof window.pafishToast === "function") {
@@ -185,48 +191,84 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
     return fetch(url, {
       method: "POST",
       body: fd,
-      headers: { "X-Requested-With": "XMLHttpRequest" }
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok) return j;
-        throw new Error((j && j.error) || window.pafishT("common.operation_failed"));
+      headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" }
+    }).then(function (r) {
+      return r.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!r.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || window.pafishT("common.operation_failed"));
+        }
+        return data;
       });
+    });
+  }
+  function withButton(btn, label, task) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.dataset.label = label;
+    task().catch(function (err) {
+      showMsg((err && err.message) || window.pafishT("common.operation_failed"), true);
+    }).finally(function () {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      delete btn.dataset.label;
+    });
   }
 
   // ---- 启用 / 停用 / 卸载 ----
   document.querySelectorAll(".admin-plugin-activate").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var fd = new FormData();
-      fd.append("name", btn.dataset.name);
-      fd.append("_csrf", CSRF);
-      post("/admin/plugins/activate", fd)
-        .then(function () { if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.activated") + btn.dataset.title, "success"); else location.reload(); })
-        .catch(function (err) { showMsg(err.message, true); });
+      withButton(btn, btn.textContent, function () {
+        var fd = new FormData();
+        fd.append("name", btn.dataset.name);
+        fd.append("_csrf", CSRF);
+        return post(URLS.activate, fd).then(function () {
+          if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.activated") + btn.dataset.title, "success");
+          else location.reload();
+        });
+      });
     });
   });
   document.querySelectorAll(".admin-plugin-deactivate").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var fd = new FormData();
-      fd.append("name", btn.dataset.name);
-      fd.append("_csrf", CSRF);
-      post("/admin/plugins/deactivate", fd)
-        .then(function () { if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.deactivated") + btn.dataset.title, "success"); else location.reload(); })
-        .catch(function (err) { showMsg(err.message, true); });
+      withButton(btn, btn.textContent, function () {
+        var fd = new FormData();
+        fd.append("name", btn.dataset.name);
+        fd.append("_csrf", CSRF);
+        return post(URLS.deactivate, fd).then(function () {
+          if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.deactivated") + btn.dataset.title, "success");
+          else location.reload();
+        });
+      });
     });
   });
   document.querySelectorAll(".admin-plugin-uninstall").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      (window.pafishConfirm ? window.pafishConfirm(window.pafishT("js.confirm_delete_plugin", {name: btn.dataset.title}), { title: window.pafishT("js.uninstall_plugin"), accept: window.pafishT("js.uninstall_and_delete") }) : Promise.resolve(window.confirm(window.pafishT("js.permanently_delete_this_plugin_this_cannot_be_undone")))).then(function (ok) {
-        if (!ok) return;
-        var deleteData = window.confirm(window.pafishT("js.also_delete_this_plugin_s_settings_data_and"));
-        var fd = new FormData();
-        fd.append("name", btn.dataset.name);
-        fd.append("delete_data", deleteData ? "1" : "0");
-        fd.append("_csrf", CSRF);
-        post("/admin/plugins/uninstall", fd)
-          .then(function () { if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.uninstalled") + btn.dataset.title, "success"); else location.reload(); })
-          .catch(function (err) { showMsg(err.message, true); });
+      var dataPrompt = window.pafishT("js.also_delete_this_plugin_s_settings_data_and").split("\n");
+      var options = {
+        title: window.pafishT("js.uninstall_plugin"),
+        accept: window.pafishT("js.uninstall_and_delete"),
+        detail: dataPrompt[1] || "",
+        check: { label: dataPrompt[0] }
+      };
+      var ask = window.pafishConfirm
+        ? window.pafishConfirm(window.pafishT("js.confirm_delete_plugin", {name: btn.dataset.title}), options)
+        : Promise.resolve(window.confirm(window.pafishT("js.permanently_delete_this_plugin_this_cannot_be_undone")) ? { confirmed: true, checked: window.confirm(dataPrompt[0]) } : false);
+      ask.then(function (choice) {
+        if (!choice) return;
+        var deleteData = !!(choice && choice.confirmed && choice.checked);
+        withButton(btn, btn.textContent, function () {
+          var fd = new FormData();
+          fd.append("name", btn.dataset.name);
+          fd.append("delete_data", deleteData ? "1" : "0");
+          fd.append("_csrf", CSRF);
+          return post(URLS.uninstall, fd).then(function () {
+            if (typeof window.pafishToastReload === "function") window.pafishToastReload(window.pafishT("js.uninstalled") + btn.dataset.title, "success");
+            else location.reload();
+          });
+        });
       });
     });
   });
@@ -236,37 +278,50 @@ $pluginActive = count(array_filter($plugins, static fn (array $plugin): bool => 
   var uploadBtn = document.getElementById("pluginUploadBtn");
   var zipName = document.getElementById("pluginZipName");
   var zipPicker = document.getElementById("pluginZipPicker");
+  var installModal = document.getElementById("plugin-install");
 
+  function resetPicker() {
+    zipInput.value = "";
+    zipName.textContent = window.pafishT("js.only_zip_files_are_supported");
+    zipPicker.classList.remove("is-ready");
+    uploadBtn.disabled = true;
+  }
+  document.querySelectorAll('[data-open-install="#plugin-install"]').forEach(function (opener) {
+    opener.addEventListener("click", resetPicker);
+  });
+  if (installModal) {
+    installModal.addEventListener("click", function (event) {
+      if (event.target.closest("[data-modal-close]")) resetPicker();
+    });
+  }
   zipInput.addEventListener("change", function () {
     if (zipInput.files && zipInput.files[0]) {
       zipName.textContent = zipInput.files[0].name;
       zipPicker.classList.add("is-ready");
       uploadBtn.disabled = false;
     } else {
-      zipName.textContent = window.pafishT("js.only_zip_files_are_supported");
-      zipPicker.classList.remove("is-ready");
-      uploadBtn.disabled = true;
+      resetPicker();
     }
   });
-  function install(fd, okText, button, label) {
-    post("/admin/plugins/install", fd)
-      .then(function (j) {
-        var message = okText + window.pafishT("js.installed") + j.title + " v" + j.version + window.pafishT("js.you_can_activate_it_above");
-        if (typeof window.pafishToastReload === "function") window.pafishToastReload(message, "success"); else location.reload();
-      })
-      .catch(function (err) {
-        if (button) { button.disabled = false; button.textContent = label; }
-        showMsg(err.message, true);
-      });
-  }
   uploadBtn.addEventListener("click", function () {
     if (!zipInput.files || !zipInput.files[0]) { return; }
     uploadBtn.disabled = true;
+    uploadBtn.setAttribute("aria-busy", "true");
     uploadBtn.textContent = window.pafishT("js.installing");
     var fd = new FormData();
     fd.append("zip", zipInput.files[0]);
     fd.append("_csrf", CSRF);
-    install(fd, window.pafishT("js.plugin_package_uploaded"), uploadBtn, window.pafishT("js.install_plugin"));
+    post(URLS.install, fd)
+      .then(function (j) {
+        var message = window.pafishT("js.plugin_package_uploaded") + window.pafishT("js.installed") + j.title + " v" + j.version + window.pafishT("js.you_can_activate_it_above");
+        if (typeof window.pafishToastReload === "function") window.pafishToastReload(message, "success"); else location.reload();
+      })
+      .catch(function (err) {
+        uploadBtn.disabled = false;
+        uploadBtn.removeAttribute("aria-busy");
+        uploadBtn.textContent = window.pafishT("js.install_plugin");
+        showMsg((err && err.message) || window.pafishT("common.operation_failed"), true);
+      });
   });
 })();
 </script>

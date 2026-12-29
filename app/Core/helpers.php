@@ -150,6 +150,27 @@ function format_date(mixed $date, string $fmt = 'Y年n月j日'): string
     return date(strtr($fmt, $tokens), $ts);
 }
 
+/** 紧凑数字：大数按当前语言缩写（中文 万/亿，英文 k/M/B），用于列表中的统计数字 */
+function compact_number(int|float $number): string
+{
+    $value = (float) $number;
+    $abs = abs($value);
+    $locale = \Pafish\Core\I18n::locale();
+    $units = $locale === 'zh-CN'
+        ? [[100000000, '亿'], [10000, '万']]
+        : [[1000000000, 'B'], [1000000, 'M'], [1000, 'k']];
+    foreach ($units as [$base, $suffix]) {
+        if ($abs >= $base) {
+            $scaled = $value / $base;
+            $decimals = abs($scaled) >= 100 ? 0 : 1;
+            $text = number_format($scaled, $decimals, '.', '');
+            if ($decimals > 0) $text = rtrim(rtrim($text, '0'), '.');
+            return $text . $suffix;
+        }
+    }
+    return number_format($value);
+}
+
 /** 渲染主题模板（主题覆盖 → 系统默认模板）并返回 HTML
  *  数据通过全局上下文在 header/footer/partial 之间共享：
  *  控制器传的 $title/$og/$description 等在 get_header() 中同样可见，
@@ -623,6 +644,7 @@ function admin_icon(string $name, int $size = 16, bool $fill = false): string
         'upload' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
         'chevron-up' => '<path d="m18 15-6-6-6 6"/>',
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
+        'ellipsis' => '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
         'copy' => '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
         'external-link' => '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
         'globe' => '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
@@ -661,3 +683,6 @@ class_alias(\Pafish\Core\Url::class, 'Url');
 class_alias(\Pafish\Core\Config::class, 'Config');
 class_alias(\Pafish\Services\Theme::class, 'Theme');
 class_alias(\Pafish\Core\Hooks::class, 'Hooks');
+
+/* AI 可读内容层：向 frontend_meta 注入 Markdown 版本链接（alternate）与 FAQ JSON-LD。 */
+\Pafish\Services\AiContent::register();

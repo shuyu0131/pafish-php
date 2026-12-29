@@ -12,7 +12,7 @@
       <?php if ($section === 'posts'): ?>
         <nav class="admin-tabs admin-status-tabs admin-submission-filters" aria-label="<?= e(t('admin.submission_status')) ?>">
           <?php foreach (['' => t('common.all'), 'DRAFT' => t('admin.draft'), 'PENDING' => t('admin.pending_review'), 'CHANGES_REQUESTED' => t('admin.request_changes'), 'PUBLISHED' => t('admin.published')] as $key => $label): ?>
-            <a class="admin-tab<?= $submissionStatus === $key ? ' is-active' : '' ?>" <?= $submissionStatus === $key ? 'aria-current="page"' : '' ?> href="<?= e($sectionUrl('posts', 1, $per, $key)) ?>"><?= e($label) ?><?php if ($key !== ''): ?> <span class="admin-tab-count">(<?= (int) ($submissionCounts[$key] ?? 0) ?>)</span><?php endif; ?></a>
+            <a class="admin-tab<?= $submissionStatus === $key ? ' is-active' : '' ?>" <?= $submissionStatus === $key ? 'aria-current="page"' : '' ?> href="<?= e($sectionUrl('posts', 1, $per, $key)) ?>"><?= e($label) ?><?php if ($key !== ''): ?> <span class="admin-tab-count"><?= (int) ($submissionCounts[$key] ?? 0) ?></span><?php endif; ?></a>
           <?php endforeach; ?>
         </nav>
       <?php endif; ?>

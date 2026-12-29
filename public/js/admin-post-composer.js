@@ -169,8 +169,24 @@ window.pafishPostComposer = function (els, data, validate, dirty) {
 
   return {
     syncReview,
-    revealError() {
-      if (phone.matches) els.errorBox.scrollIntoView({block: "nearest"});
+    revealError(field) {
+      if (field !== 'title' && field !== 'content') {
+        const bounds = els.errorBox.getBoundingClientRect();
+        if (bounds.top < 60 || bounds.bottom > innerHeight) window.pafishToast(els.errorBox.textContent, 'error');
+        return;
+      }
+      if (phone.matches && form.dataset.step !== 'write') {
+        show('write');
+        els.errorBox.hidden = false;
+      }
+      if (field === 'title') els.title.focus({preventScroll: true});
+      else {
+        find('.admin-markdown-editor.is-preview [data-editor-mode="edit"]')?.click();
+        if (window.__pafishEditor) window.__pafishEditor.focus();
+        else els.content.focus({preventScroll: true});
+      }
+      const bounds = els.errorBox.getBoundingClientRect();
+      if (bounds.top < 60 || bounds.bottom > innerHeight) els.errorBox.scrollIntoView({block: 'start'});
     }
   };
 };

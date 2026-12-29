@@ -15,7 +15,8 @@ final class RobotsController
 {
     public function index(Request $request, Response $response): Response
     {
-        $body = "User-agent: *\nAllow: /\n\nSitemap: " . \absolute_url('/sitemap.xml');
+        $body = "User-agent: *\nAllow: /\n\nSitemap: " . \absolute_url('/sitemap.xml')
+            . "\n# AI 可读内容索引（llms.txt）\n# " . \absolute_url('/llms.txt');
         $response->getBody()->write($body);
         return $response->withHeader('Content-Type', 'text/plain; charset=utf-8');
     }

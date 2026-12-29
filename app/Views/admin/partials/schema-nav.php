@@ -103,7 +103,7 @@ foreach ($tabs as $tab) {
       <div class="admin-sf-side-head">
         <span><?= e(t('admin.settings_groups')) ?></span>
         <button type="button" class="admin-sf-navclose" data-sf-navclose
-                aria-label="<?= e(t('admin.close_group_navigation')) ?>">×</button>
+                aria-label="<?= e(t('admin.close_group_navigation')) ?>"><?= admin_icon('x', 16) ?></button>
       </div>
       <?php foreach ($tabs as $tab): ?>
         <?php if ($tab['children'] === []): ?>

@@ -8,11 +8,17 @@
     <section class="card admin-dashboard-panel">
       <div class="admin-dashboard-panel-head"><h2><?= e(t('admin.quick_actions')) ?></h2></div>
       <div class="admin-dashboard-shortcuts">
-        <?php foreach ([
-          ['/admin/posts/new', 'pen', t('admin.write_a_post')], ['/admin/micro/new', 'message', t('admin.write_a_note')],
-          ['/admin/pages/new', 'file-text', t('admin.new_page')], ['/admin/uploads', 'upload', t('admin.media_library')],
-          ['/admin/appearance', 'palette', t('admin.templates')], ['/admin/plugins', 'puzzle', t('admin.plugins')],
-        ] as [$href, $icon, $label]): ?>
+        <?php
+        $quickActions = [];
+        if (\Pafish\Core\Auth::can('posts.manage')) {
+            $quickActions[] = ['/admin/posts/new', 'pen', t('admin.write_a_post')];
+            $quickActions[] = ['/admin/micro/new', 'pen', t('admin.write_a_note')];
+        }
+        if (\Pafish\Core\Auth::can('pages.manage')) $quickActions[] = ['/admin/pages/new', 'file-text', t('admin.new_page')];
+        if (\Pafish\Core\Auth::can('media.manage')) $quickActions[] = ['/admin/uploads', 'upload', t('admin.media_library')];
+        if (\Pafish\Core\Auth::can('appearance.manage')) $quickActions[] = ['/admin/appearance', 'palette', t('admin.templates')];
+        if (\Pafish\Core\Auth::can('plugins.manage')) $quickActions[] = ['/admin/plugins', 'puzzle', t('admin.plugins')];
+        foreach ($quickActions as [$href, $icon, $label]): ?>
           <a href="<?= e(url_to($href)) ?>"><span class="admin-dashboard-shortcut-icon"><?= admin_icon($icon, 20) ?></span><span><?= e($label) ?></span></a>
         <?php endforeach; ?>
       </div>
@@ -122,7 +128,7 @@
           }
           run.hidden = false;
         } else {
-          message.textContent = window.pafishT("js.already_up_to_date_v") + (j.current || current) + "）。";
+          message.textContent = window.pafishT("js.already_up_to_date_v") + (j.current || current) + window.pafishT("js.close_paren") + window.pafishT("js.full_stop");
         }
       })
       .catch(function (e) { message.textContent = window.pafishT("js.unable_to_check_for_updates"); error.textContent = e.message; error.hidden = false; });
@@ -144,7 +150,7 @@
       .then(function (j) {
         var installed = j.latest || j.current || latest;
         completed = true;
-        message.textContent = window.pafishT("js.update_complete_current_version_v") + installed + "。";
+        message.textContent = window.pafishT("js.update_complete_current_version_v") + installed + window.pafishT("js.full_stop");
         notes.hidden = true;
         run.textContent = window.pafishT("js.refresh_page");
         run.disabled = false;

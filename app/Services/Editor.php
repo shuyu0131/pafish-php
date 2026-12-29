@@ -51,7 +51,7 @@ final class Editor
             }
             if ($assets['scripts'] !== []) {
                 $format = $provider['format'] ?? 'markdown';
-                if (!in_array($format, ['markdown', 'html'], true)) {
+                if (!in_array($format, ['markdown', 'html', 'blocks'], true)) {
                     continue;
                 }
                 $result[] = ['id' => $id, 'label' => $label, 'format' => $format] + $assets;

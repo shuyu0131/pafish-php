@@ -127,7 +127,7 @@ final class Migrator
                         && self::columnExists($pdo, (string)$m[1], (string)$m[2])) {
                         continue;
                     }
-                    if (preg_match('/^ALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?\s+ADD\s+(?:KEY|INDEX)\s+`?([a-zA-Z0-9_]+)`?/is', $stmt, $m) === 1
+                    if (preg_match('/^ALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?\s+ADD\s+(?:(?:UNIQUE|FULLTEXT)\s+)?(?:KEY|INDEX)\s+`?([a-zA-Z0-9_]+)`?/is', $stmt, $m) === 1
                         && self::indexExists($pdo, (string)$m[1], (string)$m[2])) {
                         continue;
                     }
@@ -224,6 +224,19 @@ final class Migrator
                 && self::foreignKeyExists($pdo, 'nav_items', 'fk_nav_items_post')
                 && self::foreignKeyExists($pdo, 'nav_items', 'fk_nav_items_tag'),
             'zzzzzzzzz_comment_author_url' => self::tableHasColumns($pdo, 'comments', ['author_url']),
+            'zzzzzzzzzzzz_blocks_content' => self::tableHasColumns($pdo, 'posts', ['content_text', 'content_version'])
+                && self::tableHasColumns($pdo, 'pages', ['content_text', 'content_version'])
+                && self::indexExists($pdo, 'posts', 'ft_posts_content_text'),
+            'zzzzzzzzzzzzzzz_content_collab' => self::tableExists($pdo, 'content_collab'),
+            'zzzzzzzzzzzzzzz_content_notes' => self::tableExists($pdo, 'content_notes'),
+            'zzzzzzzzzzzzzzzz_content_mentions' => self::tableExists($pdo, 'content_mentions'),
+            'zzzzzzzzzzzzzzzzz_collab_members' => self::tableExists($pdo, 'content_collab_members'),
+            'zzzzzzzzzzzzzzzzz_collab_checkpoint' => self::columnExists($pdo, 'content_collab', 'seed_revision'),
+            'zzzzzzzzzzzzzzzzzz_collab_inbox' => self::tableHasColumns($pdo, 'content_collab_members', ['invited_at', 'read_at']),
+            'zzzzzzzzzzzzzzzzzz_content_patterns' => self::tableExists($pdo, 'content_patterns'),
+            'zzzzzzzzzzzzzzzzzzz_synced_patterns' => self::syncedPatternsReady($pdo),
+            'zzzzzzzzzzzzzz_blocks_history' => self::tableExists($pdo, 'content_revisions')
+                && self::tableExists($pdo, 'content_locks'),
             default => false,
         };
     }
@@ -234,6 +247,16 @@ final class Migrator
         $stmt->execute([$table, $column]);
         $type = $stmt->fetchColumn();
         return $type === false ? null : strtolower((string) $type);
+    }
+
+    private static function syncedPatternsReady(\PDO $pdo): bool
+    {
+        if (!self::indexExists($pdo, 'content_patterns', 'uq_pattern_sync')) return false;
+        if (!self::indexIsUnique($pdo, 'content_patterns', 'uq_pattern_sync')
+            || self::indexColumns($pdo, 'content_patterns', 'uq_pattern_sync') !== ['sync_key']) {
+            throw new \RuntimeException('content_patterns 表索引 uq_pattern_sync 必须是 sync_key 的唯一索引，请先核查数据库');
+        }
+        return self::tableHasColumns($pdo, 'content_patterns', ['sync_key', 'revision']);
     }
 
     private static function indexColumns(\PDO $pdo, string $table, string $index): array

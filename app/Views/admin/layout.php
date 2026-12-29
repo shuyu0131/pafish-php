@@ -6,7 +6,7 @@
  * 变量：$title $siteName $user $nav $currentPath $content
  */
 
-$listLayout = in_array($adminView ?? '', ['posts', 'comments', 'pages', 'categories', 'tags', 'nav', 'uploads', 'users', 'plugins', 'settings'], true);
+$listLayout = in_array($adminView ?? '', ['posts', 'comments', 'pages', 'categories', 'tags', 'nav', 'links', 'widgets', 'uploads', 'users', 'plugins', 'settings', 'micro', 'backup'], true);
 $currentQuery = is_array($_GET ?? null) ? $_GET : [];
 $requestQuery = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
 if (is_string($requestQuery) && $requestQuery !== '') {
@@ -113,8 +113,10 @@ window.pafishSessionConfig = <?= json_encode([
 <script src="<?= e(asset_url('/js/admin-session.js')) ?>"></script>
 </head>
 <body class="admin-body<?= $listLayout ? ' admin-collections' : '' ?>">
+<script>try{if(!window.matchMedia('(max-width: 767px)').matches&&localStorage.getItem('pafish.admin-nav.collapsed.v1')==='1')document.body.classList.add('admin-sidebar-collapsed');}catch(e){}</script>
+  <a class="admin-skip-link" href="#adminMain"><?= e(t('admin.skip_to_content')) ?></a>
 <?php if ($listLayout): ?>
-  <template id="adminMoreTemplate"><button type="button" class="list-more" aria-label="<?= e(t('admin.more_actions')) ?>" title="<?= e(t('admin.more_actions')) ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/></svg></button></template>
+  <template id="adminMoreTemplate"><button type="button" class="list-more" aria-label="<?= e(t('admin.more_actions')) ?>" title="<?= e(t('admin.more_actions')) ?>"><?= admin_icon('ellipsis', 20) ?></button></template>
 <?php endif; ?>
   <!-- 顶栏：后台搜索与账户操作 -->
   <header class="admin-topbar">
@@ -131,26 +133,34 @@ window.pafishSessionConfig = <?= json_encode([
     </div>
     <?php if (\Pafish\Core\Auth::can('posts.manage')): ?>
     <div class="admin-topbar-center">
-      <?php if ($listLayout): ?>
-        <span class="list-site-name"><?= e($siteName) ?></span>
-        <button class="admin-icon-btn list-search-toggle" type="button" aria-expanded="false" aria-label="<?= e(t('admin.search_admin_content')) ?>"><?= admin_icon('search', 18) ?></button>
-      <?php endif; ?>
-      <form class="admin-topbar-search" role="search" method="get" action="<?= e(explode('?', $adminSearchAction, 2)[0]) ?>">
+      <span class="admin-site-name"><?= e($siteName) ?></span>
+      <button class="admin-icon-btn admin-search-toggle" type="button" aria-expanded="false" aria-controls="adminSearch" aria-label="<?= e(t('admin.search_admin_content')) ?>"><?= admin_icon('search', 18) ?></button>
+      <form class="admin-topbar-search" id="adminSearch" role="search" method="get" action="<?= e(explode('?', $adminSearchAction, 2)[0]) ?>">
         <?php if (str_contains($adminSearchAction, '?')): ?>
           <input type="hidden" name="p" value="admin/search">
         <?php endif; ?>
         <input type="search" name="q" class="admin-topbar-search-input" value="<?= e($adminSearchQuery) ?>" placeholder="<?= e(t('admin.search_admin_content')) ?>" aria-label="<?= e(t('admin.search_admin_content')) ?>" maxlength="100" required>
         <button type="submit" class="admin-topbar-search-submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 15) ?></button>
       </form>
+      <button type="button" class="admin-search-cancel"><?= e(t('common.cancel')) ?></button>
     </div>
     <?php endif; ?>
     <div class="admin-topbar-actions">
+      <div class="admin-inbox" data-url="<?= e(url_to('/admin/content/inbox')) ?>" data-csrf="<?= e(csrf_token()) ?>">
+        <button type="button" class="admin-icon-btn" aria-expanded="false" aria-controls="collabInbox" title="<?= e(t('admin.collab_inbox')) ?>" aria-label="<?= e(t('admin.collab_inbox')) ?>"><?= admin_icon('bell', 18) ?><b hidden></b></button>
+        <section id="collabInbox" hidden aria-label="<?= e(t('admin.collab_inbox')) ?>">
+          <header><strong><?= e(t('admin.collab_inbox')) ?></strong><button type="button" data-read><?= e(t('admin.inbox_read')) ?></button></header>
+          <nav><button type="button" data-filter="list" aria-pressed="true"><?= e(t('admin.inbox_all')) ?></button><button type="button" data-filter="unread" aria-pressed="false"><?= e(t('admin.inbox_unread')) ?></button></nav>
+          <div data-items aria-live="polite"></div>
+          <button type="button" data-more hidden><?= e(t('admin.inbox_more')) ?></button>
+        </section>
+      </div>
       <a class="admin-topbar-front" aria-label="<?= e(t('admin.view_site')) ?>" title="<?= e(t('admin.view_site')) ?>" href="<?= e(url_to('/')) ?>" target="_blank" rel="noopener"><?= admin_icon('external-link', 15) ?><span><?= e(t('admin.view_site')) ?></span></a>
       <a class="admin-topbar-account" href="<?= e(url_to('/admin/profile')) ?>" aria-label="<?= e(t('admin.profile')) ?>" title="<?= e(t('admin.profile')) ?>">
         <img class="admin-avatar-sm" src="<?= e(\Pafish\Http\Comments::avatarUrl($user['avatar_url'] ?? null, (string) $user['email'])) ?>" alt="" width="28" height="28">
         <span><?= e($user['nickname'] ?: $user['username']) ?></span>
       </a>
-      <form class="admin-topbar-logout" method="post" action="<?= e(url_to('/api/auth/logout')) ?>">
+      <form class="admin-topbar-logout" data-home="<?= e(url_to('/')) ?>" method="post" action="<?= e(url_to('/api/auth/logout')) ?>">
         <?= csrf_field() ?>
         <button type="submit" class="admin-topbar-exit" aria-label="<?= e(t('admin.sign_out')) ?>" title="<?= e(t('admin.sign_out')) ?>"><?= admin_icon('logout', 15) ?><span><?= e(t('admin.sign_out')) ?></span></button>
       </form>
@@ -160,6 +170,10 @@ window.pafishSessionConfig = <?= json_encode([
 
   <!-- 侧边栏 -->
   <aside class="admin-sidebar" id="adminSidebar" aria-label="<?= e(t('admin.admin')) ?>">
+    <div class="admin-drawer-head">
+      <span><?= e($siteName) ?></span>
+      <button type="button" class="admin-icon-btn" data-drawer-close aria-label="<?= e(t('common.close')) ?>"><?= admin_icon('x', 19) ?></button>
+    </div>
     <nav class="admin-nav" aria-label="<?= e(t('admin.admin')) ?>">
       <?php foreach ($nav['top'] as $item): ?>
         <?php $renderNavItem($item); ?>
@@ -182,7 +196,7 @@ window.pafishSessionConfig = <?= json_encode([
   </aside>
 
   <!-- 内容区 -->
-  <main class="admin-main">
+  <main class="admin-main" id="adminMain" tabindex="-1">
     <div class="admin-content">
       <?php if (is_array($flash ?? null) && ($flash['message'] ?? '') !== ''):
         $toastType = $flash['type'] ?? 'info';
@@ -202,13 +216,13 @@ window.pafishSessionConfig = <?= json_encode([
         $toastTitle = $toastTitles[$toastType] ?? $toastTitles['info'];
       ?>
         <div class="admin-toast-stack" data-toast-stack>
-          <div class="admin-toast admin-toast-<?= e($toastType) ?>" data-toast role="<?= $toastType === 'error' ? 'alert' : 'status' ?>" aria-live="polite">
+          <div class="admin-toast admin-toast-<?= e($toastType) ?>" data-toast role="<?= $toastType === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $toastType === 'error' ? 'assertive' : 'polite' ?>">
             <span class="admin-toast-icon" aria-hidden="true"><?= $toastIcon ?></span>
             <span class="admin-toast-content">
               <strong class="admin-toast-title"><?= e($toastTitle) ?></strong>
               <span class="admin-toast-msg"><?= e($flash['message']) ?></span>
             </span>
-            <button type="button" class="admin-toast-close" aria-label="<?= e(t('admin.dismiss_notification')) ?>" title="<?= e(t('common.close')) ?>">&times;</button>
+            <button type="button" class="admin-toast-close" aria-label="<?= e(t('admin.dismiss_notification')) ?>" title="<?= e(t('common.close')) ?>"><?= admin_icon('x', 14) ?></button>
           </div>
         </div>
       <?php endif; ?>
@@ -216,25 +230,8 @@ window.pafishSessionConfig = <?= json_encode([
     </div>
   </main>
 
-<script>
-(function () {
-  // 退出登录（POST + CSRF，成功后回首页）
-
-  // 直接把页面导航到 /api/auth/logout 的 JSON 响应上（用户看到的"退出后跳到接口地址"）。
-
-  var logoutHome = <?= json_encode(url_to('/')) ?>;
-  document.querySelectorAll('.admin-topbar-logout').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      fetch(f.action, { method: 'POST', body: new FormData(f), headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
-        .then(function () { location.href = f.dataset.home || logoutHome; })
-        .catch(function () { location.href = f.dataset.home || logoutHome; });
-    });
-  });
-
-})();
-</script>
 <script src="<?= e(asset_url('/js/admin-navigation.js')) ?>"></script>
+<script src="<?= e(asset_url('/js/admin-inbox.js')) ?>"></script>
 <?= \Pafish\Services\Plugin::renderInjection('admin_footer', [
     'user' => $user,
     'role' => (string) ($user['role'] ?? ''),

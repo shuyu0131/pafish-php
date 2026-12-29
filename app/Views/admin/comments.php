@@ -33,7 +33,10 @@ $listUrl = url_to('/admin/comments');
       <input type="hidden" name="status" value="<?= e($status) ?>">
       <?php if ($postId > 0): ?><input type="hidden" name="post_id" value="<?= $postId ?>"><?php endif; ?>
       <label class="admin-sr-only" for="comment-search"><?= e(t('admin.search_comments')) ?></label>
-      <input class="input" type="search" id="comment-search" name="q" value="<?= e($search) ?>" placeholder="<?= e(t('admin.search_author_email_content_or_ip')) ?>" maxlength="120">
+      <div class="admin-filter-search">
+        <?= admin_icon('search', 16) ?>
+        <input class="input" type="search" id="comment-search" name="q" value="<?= e($search) ?>" placeholder="<?= e(t('admin.search_author_email_content_or_ip')) ?>" maxlength="120">
+      </div>
       <button class="btn btn-outline" type="submit" aria-label="<?= e(t('common.search')) ?>"><?= admin_icon('search', 16) ?><span><?= e(t('common.search')) ?></span></button>
       <?php if ($search !== ''): ?><a class="btn btn-ghost" href="<?= e($listUrl . '?status=' . rawurlencode($status) . ($postId > 0 ? '&post_id=' . $postId : '')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
     </form>
@@ -53,7 +56,7 @@ $listUrl = url_to('/admin/comments');
       <option value="spam"><?= e(t('admin.mark_as_spam')) ?></option>
       <option value="delete"><?= e(t('common.delete')) ?></option>
     </select>
-    <button class="btn btn-outline" type="submit"><?= e(t('admin.app')) ?></button>
+    <button class="btn btn-primary" type="submit"><?= e(t('common.apply')) ?></button>
     <button class="btn btn-ghost" type="button" data-comment-batch-clear><?= e(t('admin.clear_selection')) ?></button>
   </form>
   <?php endif; ?>
@@ -78,7 +81,7 @@ $listUrl = url_to('/admin/comments');
                 <div class="admin-comment-head">
                   <span class="admin-comment-author"><?= e($c['author_name']) ?></span>
                   <time class="comment-time" title="<?= e(format_date($c['created_at'], 'yyyy-MM-dd HH:mm')) ?>"><?= e(format_date($c['created_at'], format_date($c['created_at'], 'Y-m-d') === date('Y-m-d') ? 'HH:mm' : 'Y-m-d')) ?></time>
-                  <span class="admin-comment-state<?= $status === 'ALL' ? '' : ' same-state' ?>"><?= e($tabs[$c['status']] ?? $c['status']) ?></span>
+                  <span class="admin-comment-state<?= $status === 'ALL' ? '' : ' same-state' ?>" data-state="<?= e($c['status']) ?>"><?= e($tabs[$c['status']] ?? $c['status']) ?></span>
                   <?php if ((int) $c['is_pinned'] === 1): ?><span class="admin-comment-badge"><?= admin_icon('pin', 11) ?> <?= e(t('admin.pin')) ?></span><?php endif; ?>
                   <?php if ($c['parent_name'] !== null): ?><span class="admin-comment-parent"><?= e(t('admin.reply')) ?> <?= e($c['parent_name']) ?></span><?php endif; ?>
                 </div>
@@ -89,7 +92,7 @@ $listUrl = url_to('/admin/comments');
                   <time><?= e(format_date($c['created_at'], 'yyyy-MM-dd HH:mm')) ?></time>
                 </div>
                 <details class="admin-comment-details">
-                  <summary><?= e(t('admin.comment_details')) ?></summary>
+                  <summary><?= e(t('admin.comment_details')) ?><?= admin_icon('chevron-down', 14) ?></summary>
                   <div class="admin-comment-source">
                     <?php if ($c['author_email'] !== ''): ?><span><?= e($c['author_email']) ?></span><?php endif; ?>
                     <?php if (($c['ip'] ?? '') !== ''): ?><span>IP <?= e($c['ip']) ?></span><?php endif; ?>
@@ -232,11 +235,17 @@ $listUrl = url_to('/admin/comments');
     btn.addEventListener("click", function () {
       var next = btn.getAttribute("data-next");
       var label = next === "APPROVED" ? window.pafishT("js.approve") : window.pafishT("js.mark_as_spam");
-      (window.pafishConfirm ? window.pafishConfirm(window.pafishT("js.confirm_comment_action", {action: label}), { title: window.pafishT("js.update_comment_status") }) : Promise.resolve(window.confirm(window.pafishT("js.continue")))).then(function (ok) {
+      var ask = next === "APPROVED"
+        ? Promise.resolve(true)
+        : (window.pafishConfirm ? window.pafishConfirm(window.pafishT("js.confirm_comment_action", {action: label}), { title: window.pafishT("js.update_comment_status") }) : Promise.resolve(window.confirm(window.pafishT("js.continue"))));
+      ask.then(function (ok) {
         if (!ok) return;
+        if (btn.disabled) return;
+        btn.disabled = true;
         return post(listUrl + "/" + btn.getAttribute("data-status") + "/status", { status: next })
         .then(function (r) { return jsonOrAlert(r, window.pafishT("common.operation_failed")); })
-        .then(function (j) { if (j) pafishToastReload(window.pafishT("js.comment_status_updated"), "success"); });
+        .then(function (j) { if (j) pafishToastReload(window.pafishT("js.comment_status_updated"), "success"); else btn.disabled = false; })
+        .catch(function () { btn.disabled = false; });
       });
     });
   });

@@ -85,7 +85,7 @@
 
 /**
  * 文章图片放大预览：
- * 点击 .md-content 内图片弹出全屏遮罩，ESC / 点遮罩关闭
+ * 普通图片单独放大，图集只在自身的图片之间切换。
  */
 (function () {
   "use strict";
@@ -112,9 +112,113 @@
     document.body.appendChild(overlay);
   }
 
+  function galleryButton(label, icon, action) {
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.title = label; btn.setAttribute('aria-label', label);
+    var glyph = document.createElement('i'); glyph.className = 'ri-' + icon + '-line'; glyph.setAttribute('aria-hidden', 'true');
+    btn.append(glyph); btn.onclick = action;
+    return btn;
+  }
+
+  function galleryGestures(container, step) {
+    container.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+    var start;
+    container.addEventListener('touchstart', function (e) { start = e.touches.length === 1 ? e.touches[0] : null; }, {passive:true});
+    container.addEventListener('touchcancel', function () { start = null; });
+    container.addEventListener('touchend', function (e) {
+      if (!start || e.touches.length) return;
+      var dx = e.changedTouches[0].clientX - start.clientX;
+      var dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+    }, {passive:true});
+  }
+
+  // Without scripting, all photos stay in the ordinary grid.
+  var carousels = new WeakMap();
+  document.querySelectorAll('.md-content .pf-block--gallery.pf-gallery--carousel').forEach(function (gallery) {
+    var cells = Array.from(gallery.querySelectorAll('.pf-gallery__item'));
+    if (cells.length < 2) return;
+    var current = 0;
+    var nav = document.createElement('div');
+    nav.className = 'pf-gallery-nav';
+    var count = document.createElement('span');
+    count.setAttribute('aria-live', 'polite');
+    function select(index) {
+      var focused = cells[current].contains(document.activeElement);
+      current = (index + cells.length) % cells.length;
+      cells.forEach(function (cell, i) { cell.hidden = i !== current; });
+      count.textContent = (current + 1) + ' / ' + cells.length;
+      if (focused) cells[current].querySelector('img').focus({preventScroll:true});
+    }
+    function move(delta) { select(current + delta); }
+    nav.append(galleryButton('上一张', 'arrow-left-s', function () { move(-1); }), count,
+      galleryButton('下一张', 'arrow-right-s', function () { move(1); }));
+    gallery.append(nav);
+    gallery.setAttribute('aria-label', '图片轮播');
+    gallery.classList.add('is-ready');
+    galleryGestures(gallery, move);
+    carousels.set(gallery, select);
+    select(0);
+  });
+
+  function openGallery(source) {
+    var gallery = source.closest('.pf-block--gallery');
+    var items = Array.from(gallery.querySelectorAll('.pf-gallery__item img'));
+    var index = items.indexOf(source);
+    var dialog = document.createElement('dialog');
+    if (index < 0 || !dialog.showModal) return open(source.src, source.alt);
+    dialog.className = 'pf-gallery-viewer';
+    dialog.setAttribute('aria-label', '图集预览');
+    var image = document.createElement('img');
+    var caption = document.createElement('div');
+    var counter = document.createElement('span');
+    caption.setAttribute('aria-live', 'polite');
+    function show(step) {
+      index = (index + step + items.length) % items.length;
+      var item = items[index];
+      image.src = item.currentSrc || item.src;
+      image.alt = item.alt;
+      caption.textContent = item.closest('.pf-gallery__item').querySelector('.pf-gallery__caption')?.textContent || '';
+      counter.textContent = (index + 1) + ' / ' + items.length;
+      caption.prepend(counter);
+    }
+    var exit = galleryButton('关闭图集', 'close', function () { dialog.close(); });
+    exit.className = 'pf-gallery-close';
+    dialog.append(exit, image, caption);
+    if (items.length > 1) {
+      var prev = galleryButton('上一张', 'arrow-left-s', function () { show(-1); });
+      var next = galleryButton('下一张', 'arrow-right-s', function () { show(1); });
+      prev.className = 'pf-gallery-prev'; next.className = 'pf-gallery-next';
+      dialog.append(prev, next);
+      galleryGestures(dialog, show);
+    }
+    dialog.onclick = function (e) { if (e.target === dialog) dialog.close(); };
+    dialog.onclose = function () {
+      dialog.remove();
+      var select = carousels.get(gallery);
+      if (select) select(index);
+      (select ? items[index] : source).focus({preventScroll:true});
+    };
+    show(0); document.body.append(dialog); dialog.showModal();
+  }
+
+  document.querySelectorAll('.md-content .pf-block--gallery .pf-gallery__item img').forEach(function (image) {
+    image.tabIndex = 0; image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', image.alt ? '查看大图：' + image.alt : '查看大图');
+    image.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGallery(image); }
+    });
+  });
+
   document.addEventListener("click", function (e) {
     var img = e.target.closest ? e.target.closest(".md-content img") : null;
-    if (img && img.src) open(img.src, img.alt);
+    if (!img || !img.src || img.closest('a')) return;
+    if (img.closest('.pf-block--gallery')) openGallery(img);
+    else open(img.src, img.alt);
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") close();

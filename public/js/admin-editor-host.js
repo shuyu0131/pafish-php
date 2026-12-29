@@ -48,6 +48,104 @@
     return resources[url];
   }
 
+  // 编辑占用：进入已有内容的编辑页时申请租约，每 30 秒心跳续期，离开页面时释放。
+  // 他人持有租约时只做提示，不阻止继续编辑；保存时仍由内容版本号（409）兜底。
+  var LOCK_INTERVAL = 30000;
+
+  function initLock(options) {
+    var url = options.lockUrl;
+    var csrf = options.csrf;
+    if (!url || !csrf || typeof fetch !== 'function' || typeof FormData !== 'function') return null;
+    var anchor = options.mount.closest('.admin-md-editor') || options.mount;
+    var notice = document.createElement('p');
+    notice.className = 'admin-editor-lock-notice';
+    notice.setAttribute('role', 'status');
+    notice.setAttribute('title', window.pafishT('js.editing_lock_help'));
+    notice.hidden = true;
+    if (anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor);
+    var token = null;
+    var timer = null;
+    var done = false;
+    function say(text, tone) {
+      notice.textContent = text || '';
+      notice.hidden = !text;
+      if (text) notice.dataset.tone = tone || 'info';
+    }
+    function send(action, extra, keepalive) {
+      var body = new FormData();
+      body.append('_csrf', csrf);
+      body.append('action', action);
+      if (extra) Object.keys(extra).forEach(function (key) { body.append(key, extra[key]); });
+      return fetch(url, {
+        method: 'POST',
+        body: body,
+        credentials: 'same-origin',
+        keepalive: !!keepalive,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(function (response) {
+        return response.ok ? response.json().catch(function () { return null; }) : null;
+      }).catch(function () { return null; });
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function acquire() {
+      send('acquire').then(function (data) {
+        if (done) return;
+        if (data && data.acquired && data.token) {
+          token = data.token;
+          say(window.pafishT('js.editing_lock_mine'), 'mine');
+          return;
+        }
+        if (data && data.holder) {
+          var name = data.holder.user_name || window.pafishT('js.editing_lock_other');
+          say(window.pafishT('js.editing_locked_by_holder', { name: name }), 'warn');
+        } else {
+          say(window.pafishT('js.editing_lock_retry'), 'warn');
+        }
+      });
+    }
+    function tick() {
+      if (done) return;
+      if (!token) { acquire(); return; }
+      send('heartbeat', { token: token }).then(function (data) {
+        // 网络抖动或临时错误不立即判定失效，下一次心跳继续尝试（租约 90 秒，每 30 秒续期一次）。
+        if (done) return;
+        if (!data) { say(window.pafishT('js.editing_lock_retry'), 'warn'); return; }
+        if (data.ok) { say(window.pafishT('js.editing_lock_mine'), 'mine'); return; }
+        stop();
+        token = null;
+        done = true;
+        say(window.pafishT('js.editing_lock_lost'), 'warn');
+      });
+    }
+    function start() {
+      done = false;
+      say(window.pafishT('js.editing_lock_checking'));
+      acquire();
+      stop();
+      timer = setInterval(tick, LOCK_INTERVAL);
+    }
+    function release(beacon) {
+      done = true;
+      stop();
+      if (!token) return;
+      var current = token;
+      token = null;
+      if (beacon && navigator.sendBeacon) {
+        var body = new FormData();
+        body.append('_csrf', csrf);
+        body.append('action', 'release');
+        body.append('token', current);
+        try { if (navigator.sendBeacon(url, body)) return; } catch (e) {}
+      }
+      send('release', { token: current }, true);
+    }
+    start();
+    window.addEventListener('pagehide', function () { release(true); });
+    var suspended = false;
+    window.addEventListener('pageshow', function (event) { if (!suspended && event && event.persisted) start(); });
+    return { release: function () { suspended = true; release(false); notice.hidden = true; } };
+  }
+
   function init(options) {
     var workspace = options.mount.closest('.admin-editor-workspace');
     if (workspace && !workspace.classList.contains('post-composer') && !workspace.dataset.mobileLayout) {
@@ -78,6 +176,8 @@
     var changing = false;
     var uploads = 0;
     var status = document.querySelector('[data-editor-status]');
+    var editLock = initLock(options);
+    options.releaseEditLock = function () { if (editLock) editLock.release(); };
     var providers = [];
     var descriptor = document.getElementById('editorProviders');
     var configured = 'default';
@@ -102,7 +202,7 @@
     var formatField = document.getElementById('fContentFormat');
     options.getFormat = function () { return formatField ? formatField.value : 'markdown'; };
     options.setFormat = function (format) {
-      if (formatField && (format === 'html' || format === 'markdown')) formatField.value = format;
+      if (formatField && (format === 'html' || format === 'markdown' || format === 'blocks')) formatField.value = format;
     };
     var isNewContent = options.newContent === true || (formatField && formatField.dataset.editorNew === '1');
     var initialFormat = options.getFormat();
@@ -113,11 +213,12 @@
     if (adoptedFormat) {
       options.setFormat(selectedFormat);
     }
-    // HTML 编辑器可以把已有 Markdown 先转换成可视内容；只有作者实际修改
-    // 后才由编辑器通过 sync() 把格式切换为 HTML。反向把 HTML 交给 Markdown
-    // 编辑器仍然不安全，因此保留核心源码编辑器兜底。
+    // HTML 编辑器可以把已有 Markdown 先转换成可视内容；块编辑器可以把已有
+    // Markdown / HTML 先转换成块文档。只有作者实际修改后才由编辑器通过 sync()
+    // 切换格式。反向把 HTML 交给 Markdown 编辑器仍然不安全，因此保留核心源码编辑器兜底。
     var incompatible = selected !== 'default' && selectedFormat !== options.getFormat()
       && !(selectedFormat === 'html' && options.getFormat() === 'markdown')
+      && !(selectedFormat === 'blocks' && (options.getFormat() === 'markdown' || options.getFormat() === 'html'))
       && (options.field.value.trim() || !isNewContent);
     if (incompatible) selected = 'default';
 
@@ -125,7 +226,7 @@
       if (status) { status.textContent = text; status.hidden = !text; }
     }
     function sync(value, format) {
-      if (formatField && (format === 'html' || format === 'markdown')) formatField.value = format;
+      if (formatField && (format === 'html' || format === 'markdown' || format === 'blocks')) formatField.value = format;
       options.field.value = value;
       options.field.dispatchEvent(new Event('input', { bubbles: true }));
       if (typeof options.onChange === 'function') options.onChange(value);
@@ -167,8 +268,9 @@
     function createDefault() {
       // HTML bodies need a source editor. Showing them through the Markdown
       // preview would imply a format conversion even though the hidden format
-      // field remains HTML.
-      if (options.getFormat() === 'html') return fallback();
+      // field remains HTML. Blocks documents are JSON source until the block
+      // editor plugin is active, so they also use the source fallback.
+      if (options.getFormat() === 'html' || options.getFormat() === 'blocks') return fallback();
       options.field.hidden = true;
       var editor = window.PAFISH_MARKDOWN_EDITOR ? window.PAFISH_MARKDOWN_EDITOR.init(Object.assign({}, options, { onChange: sync })) : fallback();
       var group = options.mount.querySelector('.admin-markdown-insert-group');
@@ -257,7 +359,7 @@
     var openMedia = options.onMedia;
     options.onMedia = function (request) {
       cancelMedia();
-      mediaRequest = request && typeof request.onSelect === 'function' ? request : null;
+      mediaRequest = request && (typeof request.onSelect === 'function' || typeof request.onSelectMany === 'function') ? request : null;
       if (typeof openMedia === 'function') openMedia(mediaRequest);
     };
     function cancelMedia() {
@@ -281,10 +383,15 @@
       if (changing || !instance) return;
       if (mediaRequest) {
         var request = mediaRequest;
+        if (request.onSelectMany) return false;
         if (request.imagesOnly && String(mime).indexOf('image/') !== 0) return false;
-        if (request.onSelect(url, mime, name) === false) return false;
+        if (request.onSelect(url, mime, name, metadata) === false) return false;
         mediaRequest = null;
         return true;
+      }
+      if (options.getFormat() === 'blocks' || available[selected].format === 'blocks') {
+        if (typeof instance.insertMedia === 'function') instance.insertMedia(url, mime, name, metadata);
+        return;
       }
       if (options.getFormat() === 'html' || available[selected].format === 'html') {
         var node = document.createElement(String(mime).indexOf('image/') === 0 ? 'img' : 'a');
@@ -297,6 +404,8 @@
     }
     return {
       ready: ready,
+      collaboration: function () { return instance && instance.collaboration && instance.collaboration(); },
+      saved: function (payload, version) { if (instance && instance.saved) instance.saved(payload, version); },
       isReady: function () { return !changing && uploads === 0 && !!instance; },
       getValue: currentValue,
       insert: function (text) {
@@ -312,6 +421,13 @@
         else if (typeof instance.insert === 'function') instance.insert(text);
       },
       insertMedia: insertMedia,
+      insertGallery: function (images) {
+        if (changing || !instance || !mediaRequest || !mediaRequest.onSelectMany || !images.length) return false;
+        if (images.some(function (item) { return !imageUrl(item.url); })) return false;
+        if (mediaRequest.onSelectMany(images) === false) return false;
+        mediaRequest = null;
+        return true;
+      },
       cancelMedia: cancelMedia,
       focus: function () { if (instance && instance.focus) instance.focus(); },
       getSelection: function () {
@@ -373,7 +489,88 @@
     return { reset: function () { form.reset(); clearError(); } };
   }
 
+  // One ordered selection across library pages, uploads and URL entries. Only confirm edits the document.
+  function galleryPicker(modal, close) {
+    var footer = modal.querySelector('[data-gallery-selection]');
+    var strip = footer.querySelector('[data-gallery-strip]');
+    var count = footer.querySelector('[data-gallery-count]');
+    var confirm = footer.querySelector('[data-gallery-confirm]');
+    var urlForm = modal.querySelector('[data-media-url-form]');
+    var urlButton = urlForm.querySelector('button[type=submit]');
+    var selected = new Map(), max = 0, min = 1, busy = false;
+    function mark() {
+      if (!max) return;
+      var keys = Array.from(selected.keys());
+      modal.querySelectorAll('[data-lib-pick]').forEach(function (button) {
+        var index = keys.indexOf(button.dataset.libPick);
+        button.setAttribute('aria-pressed', String(index >= 0));
+        button.disabled = index < 0 && selected.size >= max;
+        button.dataset.order = String(index + 1);
+      });
+    }
+    function render() {
+      mark();
+      confirm.disabled = busy || selected.size < min;
+      count.textContent = window.pafishT(selected.size < min && min > 1 ? 'js.gallery_min' : 'js.gallery_count',
+        {count:selected.size, max:max});
+      strip.replaceChildren();
+      selected.forEach(function (item, url) {
+        var remove = document.createElement('button'), img = document.createElement('img');
+        remove.type = 'button';
+        remove.title = window.pafishT('js.gallery_remove', {index:strip.childElementCount + 1});
+        remove.setAttribute('aria-label', remove.title);
+        img.src = url; img.alt = item.alt; img.referrerPolicy = 'no-referrer';
+        remove.append(img); strip.append(remove);
+        remove.onclick = function () { selected.delete(url); render(); };
+      });
+      strip.scrollLeft = strip.scrollWidth;
+    }
+    function add(url, metadata, toggle) {
+      if (!max) return false;
+      if (!imageUrl(url)) { count.textContent = window.pafishT('js.invalid_media_url'); return true; }
+      if (toggle && selected.has(url)) selected.delete(url);
+      else if (!selected.has(url) && selected.size >= max) {
+        count.textContent = window.pafishT('js.gallery_limit', {max:max}); return true;
+      } else selected.set(url, {url:url, alt:metadata && metadata.alt || '', caption:''});
+      render();
+      if (metadata && !urlForm.hidden) urlForm.reset();
+      return true;
+    }
+    confirm.onclick = function () {
+      if (!busy && max && selected.size >= min && window.__pafishEditor.insertGallery(Array.from(selected.values()))) close();
+    };
+    return {
+      open: function (request) {
+        selected.clear();
+        max = request && request.onSelectMany ? Math.min(30, request.max || 30) : 0;
+        min = request && request.min === 2 ? 2 : 1;
+        modal.querySelector('#mediaFile').multiple = !!max;
+        footer.hidden = !max;
+        urlButton.textContent = window.pafishT(max ? 'js.gallery_add' : 'js.insert');
+        confirm.textContent = window.pafishT(min === 2 ? 'js.gallery_create' : 'js.gallery_add');
+        if (max) render();
+        else strip.replaceChildren();
+      },
+      mark:mark, add:add,
+      upload: async function (files, uploadFile, pick, hint) {
+        var batch = Array.from(files).slice(0, max || 1);
+        if (max && files.length > max - selected.size) throw Error(window.pafishT('js.gallery_limit', {max:max}));
+        if (max && batch.some(function (file) { return !file.type.startsWith('image/'); })) throw Error(window.pafishT('js.choose_an_image_file'));
+        busy = true; confirm.disabled = true;
+        try {
+          for (var i = 0; i < batch.length; i++) {
+            if (max) hint.textContent = window.pafishT('js.uploading') + ' ' + (i + 1) + ' / ' + batch.length;
+            var file = batch[i], data = await uploadFile(file);
+            if (modal.hidden) break;
+            pick(data.url, data.mime, data.originalName || file.name, max ? data : undefined);
+          }
+        } finally { busy = false; confirm.disabled = selected.size < min; }
+      }
+    };
+  }
+
   window.PafishEditors = {
+    galleryPicker: galleryPicker,
     register: function (id, factory) { if (/^[a-z0-9_-]{1,50}$/.test(id) && id !== 'default' && typeof factory === 'function') factories[id] = factory; },
     init: init,
     bindImageUrl: bindImageUrl,

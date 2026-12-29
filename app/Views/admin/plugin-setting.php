@@ -170,7 +170,7 @@ $settingsLayout = ($manifest['settingsLayout'] ?? 'flat') === 'tabs' ? 'tabs' : 
   // 与主题设置页共用 show_if、复合字段、repeater 和提交收集；布局保持平铺。
   PafishSchemaForm.init({
     formId: "pluginSettingForm",
-    saveUrl: "/admin/plugins/save-settings",
+    saveUrl: <?= json_encode(url_to('/admin/plugins/save-settings')) ?>,
     csrf: CSRF,
     name: NAME,
     saveBtnId: "pluginSaveBtn",
@@ -196,7 +196,7 @@ $settingsLayout = ($manifest['settingsLayout'] ?? 'flat') === 'tabs' ? 'tabs' : 
       var fd = new FormData();
       fd.append("name", NAME);
       fd.append("_csrf", CSRF);
-      post("/admin/plugins/test-notification", fd).then(function (payload) {
+      post(<?= json_encode(url_to('/admin/plugins/test-notification')) ?>, fd).then(function (payload) {
         var result = payload.result || {};
         var total = Number(result.total || 0);
         var succeeded = Number(result.success || 0);
@@ -224,7 +224,7 @@ $settingsLayout = ($manifest['settingsLayout'] ?? 'flat') === 'tabs' ? 'tabs' : 
       testStorageBtn.disabled = true;
       testStorageBtn.textContent = window.pafishT("js.testing");
       var fd = new FormData(); fd.append("name", NAME); fd.append("_csrf", CSRF);
-      post("/admin/plugins/test-storage", fd).then(function (payload) {
+      post(<?= json_encode(url_to('/admin/plugins/test-storage')) ?>, fd).then(function (payload) {
         var r = payload.result || {};
         if (!r.ok) throw new Error(r.error || window.pafishT("js.storage_connection_test_failed"));
         showMsg(r.message || window.pafishT("js.storage_connection_test_passed"), false);

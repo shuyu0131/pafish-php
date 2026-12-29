@@ -48,7 +48,7 @@
                     <span class="admin-cat-name-text"><?= e($t['name']) ?></span>
                     <span class="admin-muted">/<?= e($t['slug']) ?></span>
                   </td>
-                  <td class="admin-col-sm"><span class="badge"><?= (int) $t['post_count'] ?></span></td>
+                  <td class="admin-col-sm admin-col-count"><?= (int) $t['post_count'] ?></td>
                   <td class="admin-col-ops">
                     <div class="admin-row-ops">
                       <button type="button" class="admin-icon-btn" data-entity-edit="tagsModal" title="<?= e(t('common.edit')) ?>"><?= admin_icon('edit', 15) ?></button>

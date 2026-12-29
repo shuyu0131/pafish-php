@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Pafish\Http\HomeController;
 use Pafish\Http\PostController;
+use Pafish\Http\AiContentController;
 use Pafish\Http\CategoryController;
 use Pafish\Http\TagController;
 use Pafish\Http\ArchiveController;
@@ -55,6 +56,10 @@ use Pafish\Http\MicroController;
 $app->get('/', [HomeController::class, 'index']);
 
 // 文章详情与互动
+// AI 可读内容层：Markdown 版本（必须先于 /post/{slug} 注册，否则会被 slug 路由吞掉）
+$app->get('/post/id/{id:[1-9][0-9]*}.md', [AiContentController::class, 'post']);
+$app->get('/post/{slug}.md', [AiContentController::class, 'post']);
+$app->get('/{year:\d{4}}/{month:\d{2}}/{slug}.md', [AiContentController::class, 'post']);
 $app->get('/post/id/{id:[1-9][0-9]*}', [PostController::class, 'show']);
 $app->post('/post/id/{id:[1-9][0-9]*}', [PostController::class, 'show']);
 $app->get('/post/{slug}', [PostController::class, 'show']);
@@ -76,11 +81,15 @@ $app->get('/user/card/{id:[0-9]+}', [UserController::class, 'card']);
 $app->get('/user/{route:[a-z0-9_-]{1,50}}', [UserController::class, 'index']);
 
 // 独立页面和站点订阅
+// 页面 Markdown 版本（必须先于 /pages/{slug} 与 /page/{slug} 注册）
+$app->get('/pages/{slug}.md', [AiContentController::class, 'page']);
+$app->get('/page/{slug}.md', [AiContentController::class, 'page']);
 $app->get('/pages/{slug}', [PageController::class, 'show']);
 $app->get('/page/{slug}', [PageController::class, 'show']);
 $app->get('/rss.xml', [RssController::class, 'index']);
 $app->get('/sitemap.xml', [SitemapController::class, 'index']);
 $app->get('/robots.txt', [RobotsController::class, 'index']);
+$app->get('/llms.txt', [AiContentController::class, 'llms']);
 // public/ 只放 favicon.svg；浏览器默认请求的 /favicon.ico 重定向过去，避免 404 落进错误日志
 $app->get('/favicon.ico', [StaticFileController::class, 'favicon']);
 
@@ -116,6 +125,8 @@ $app->group('/admin', function ($group) {
     $group->get('', [DashboardController::class, 'dashboard']);
     $group->get('/', [DashboardController::class, 'dashboard']);
     $group->get('/search', [AdminSearchController::class, 'index']);
+    $group->post('/content/inbox', [\Pafish\Admin\ContentMetaController::class, 'inbox']);
+    $group->post('/content/patterns', [\Pafish\Admin\ContentMetaController::class, 'patterns']);
 
     // 插件声明式后台路由；仍由 ExtensionController 统一做激活、capability、CSRF 和异常隔离。
     $group->map(['GET', 'POST'], '/plugin/{name}', [ExtensionController::class, 'adminPlugin']);
@@ -130,6 +141,13 @@ $app->group('/admin', function ($group) {
     $group->post('/submissions/{id}/delete', [\Pafish\Admin\AccountController::class, 'deleteSubmission']);
     $group->get('/posts/import', [PostsController::class, 'importPage']);
     $group->post('/slug-preview', [PostsController::class, 'previewSlug']);
+    // 内容修订与编辑占用（JSON）：{type} 为 post 或 page
+    $group->post('/content/{type:post|page}/{id:[0-9]+}/lock', [\Pafish\Admin\ContentMetaController::class, 'lock']);
+    $group->post('/content/{type:post|page}/{id:[0-9]+}/collab', [\Pafish\Admin\ContentMetaController::class, 'collab']);
+    $group->get('/content/{type:post|page}/{id:[0-9]+}/shared', [\Pafish\Admin\ContentMetaController::class, 'shared']);
+    $group->get('/content/{type:post|page}/{id:[0-9]+}/revisions', [\Pafish\Admin\ContentMetaController::class, 'revisions']);
+    $group->get('/content/{type:post|page}/{id:[0-9]+}/revisions/page', [\Pafish\Admin\ContentMetaController::class, 'revisionsPage']);
+    $group->post('/content/{type:post|page}/{id:[0-9]+}/revisions/{revisionId:[0-9]+}/restore', [\Pafish\Admin\ContentMetaController::class, 'restore']);
     $group->get('/posts/new', [PostsController::class, 'createEditor']);
     $group->get('/posts/{id}/edit', [PostsController::class, 'editEditor']);
     $group->post('/posts/save', [PostsController::class, 'save']);
@@ -344,5 +362,7 @@ foreach (\Pafish\Services\ExtensionRoutes::publicRoutes() as $extensionRoute) {
         return (new ExtensionController())->publicRoute($request, $response, $args, $extensionRoute);
     });
 }
+// 根级固定链接（/%postname%/）的 Markdown 版本，必须先于 /{slug} 兜底路由
+$app->get('/{slug}.md', [AiContentController::class, 'post']);
 $app->get('/{slug}', [PostController::class, 'show']);
 $app->post('/{slug}', [PostController::class, 'show']);

@@ -34,39 +34,31 @@
     if (!toast || toast.dataset.toastReady === "1") return;
     toast.dataset.toastReady = "1";
     var timer = null;
-
+    var dismissed = false;
+    var hovering = false;
+    function pause() {
+      window.clearTimeout(timer);
+    }
     function dismiss() {
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
+      if (dismissed) return;
+      dismissed = true;
+      pause();
       toast.classList.remove("admin-toast-show");
-      window.setTimeout(function () { toast.remove(); }, 240);
+      window.setTimeout(function () { toast.remove(); }, 250);
     }
-    function start() {
-      if (timer) window.clearTimeout(timer);
-      toast.classList.add("admin-toast-show");
-      timer = window.setTimeout(dismiss, 4000);
+    function resume() {
+      if (dismissed || hovering || toast.contains(document.activeElement)) return;
+      pause();
+      timer = window.setTimeout(dismiss, toast.classList.contains('admin-toast-error') ? 8000 : 4000);
     }
-
-    toast.addEventListener("mouseenter", function () {
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-    });
-    toast.addEventListener("mouseleave", function () {
-      if (!timer) start();
-    });
-    var close = toast.querySelector(".admin-toast-close");
-    if (close) {
-      close.addEventListener("click", function (event) {
-        event.stopPropagation();
-        dismiss();
-      });
-    }
-    toast.addEventListener("click", dismiss);
-    start();
+    toast.addEventListener('mouseenter', function () { hovering = true; pause(); });
+    toast.addEventListener('mouseleave', function () { hovering = false; resume(); });
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('focusout', resume);
+    var close = toast.querySelector('.admin-toast-close');
+    if (close) close.addEventListener('click', dismiss);
+    toast.classList.add('admin-toast-show');
+    resume();
   }
 
   function build(message, type) {
@@ -75,8 +67,9 @@
     toast.className = "admin-toast admin-toast-" + payload.type;
     toast.setAttribute("data-toast", "");
     toast.setAttribute("role", payload.type === "error" ? "alert" : "status");
-    toast.setAttribute("aria-live", "polite");
-    toast.innerHTML = '<span class="admin-toast-icon">' + ICONS[payload.type] + ("</span><span class=\"admin-toast-content\"><strong class=\"admin-toast-title\"></strong><span class=\"admin-toast-msg\"></span></span><button type=\"button\" class=\"admin-toast-close\" aria-label=\"" + window.pafishI18n.escape(window.pafishT("js.dismiss_notification")) + "\" title=\"" + window.pafishI18n.escape(window.pafishT("common.close")) + "\">&times;</button>");
+    toast.setAttribute("aria-live", payload.type === "error" ? "assertive" : "polite");
+    var closeIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+    toast.innerHTML = '<span class="admin-toast-icon">' + ICONS[payload.type] + ("</span><span class=\"admin-toast-content\"><strong class=\"admin-toast-title\"></strong><span class=\"admin-toast-msg\"></span></span><button type=\"button\" class=\"admin-toast-close\" aria-label=\"" + window.pafishI18n.escape(window.pafishT("js.dismiss_notification")) + "\" title=\"" + window.pafishI18n.escape(window.pafishT("common.close")) + "\">" + closeIcon + "</button>");
     toast.querySelector(".admin-toast-title").textContent = payload.title;
     toast.querySelector(".admin-toast-msg").textContent = payload.content;
     return toast;

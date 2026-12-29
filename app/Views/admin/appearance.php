@@ -7,6 +7,7 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
   <div class="admin-page-head">
     <div>
       <h1 class="admin-h1"><?= e(t('admin.themes_and_appearance')) ?></h1>
+      <p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $themeTotal ?> <?= e(t('admin.items')) ?></p>
     </div>
     <div class="admin-head-actions">
       <a class="btn btn-outline" href="<?= e(url_to('/admin/store')) ?>"><?= e(t('admin.app_store')) ?></a>
@@ -17,9 +18,9 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
 
   <div class="admin-resource-toolbar">
     <div class="admin-tabs admin-status-tabs" role="tablist" aria-label="<?= e(t('admin.theme_filter')) ?>">
-      <button type="button" class="admin-tab is-active" data-theme-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?> <span class="admin-tab-count">(<?= $themeTotal ?>)</span></button>
-      <button type="button" class="admin-tab" data-theme-filter="active" role="tab" aria-selected="false"><?= e(t('admin.current_theme')) ?> <span class="admin-tab-count">(<?= $themeActive ?>)</span></button>
-      <button type="button" class="admin-tab" data-theme-filter="inactive" role="tab" aria-selected="false"><?= e(t('admin.inactive')) ?> <span class="admin-tab-count">(<?= $themeTotal - $themeActive ?>)</span></button>
+      <button type="button" class="admin-tab is-active" data-theme-filter="all" role="tab" aria-selected="true"><?= e(t('common.all')) ?> <span class="admin-tab-count"><?= $themeTotal ?></span></button>
+      <button type="button" class="admin-tab" data-theme-filter="active" role="tab" aria-selected="false"><?= e(t('admin.current_theme')) ?> <span class="admin-tab-count"><?= $themeActive ?></span></button>
+      <button type="button" class="admin-tab" data-theme-filter="inactive" role="tab" aria-selected="false"><?= e(t('admin.inactive')) ?> <span class="admin-tab-count"><?= $themeTotal - $themeActive ?></span></button>
     </div>
     <input type="search" id="themeSearch" class="input admin-resource-search" aria-label="<?= e(t('admin.search_theme_names_or_descriptions')) ?>" placeholder="<?= e(t('admin.search_theme_names_or_descriptions')) ?>" autocomplete="off">
   </div>
@@ -86,7 +87,7 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
     <div class="admin-modal admin-install-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-install-title">
       <div class="admin-modal-head admin-install-head">
         <h2 class="admin-modal-title" id="theme-install-title"><?= e(t('admin.install_theme')) ?></h2>
-        <button type="button" class="admin-icon-btn" data-modal-close aria-label="<?= e(t('admin.close_installation_panel')) ?>" title="<?= e(t('admin.close_installation_panel')) ?>">×</button>
+        <button type="button" class="admin-icon-btn" data-modal-close aria-label="<?= e(t('admin.close_installation_panel')) ?>" title="<?= e(t('admin.close_installation_panel')) ?>"><?= admin_icon('x', 16) ?></button>
       </div>
       <div class="admin-modal-body admin-install-body">
         <input type="file" id="themeZipInput" accept=".zip" hidden>
@@ -111,6 +112,11 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
 (function () {
   "use strict";
   var CSRF = <?= json_encode($themeCsrf) ?>;
+  var URLS = <?= json_encode([
+      'activate' => url_to('/admin/appearance/activate'),
+      'uninstall' => url_to('/admin/appearance/uninstall'),
+      'install' => url_to('/admin/appearance/install'),
+  ], JSON_UNESCAPED_SLASHES) ?>;
   try { sessionStorage.removeItem("themeMsg"); } catch (e) {}
   function showMsg(text, isError) {
     if (typeof window.pafishToast === "function") {
@@ -141,50 +147,70 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
   });
   if (themeSearch) themeSearch.addEventListener("input", filterThemes);
 
-  function post(url, fd, onOk) {
+  function post(url, fd) {
     return fetch(url, {
       method: "POST",
       body: fd,
-      headers: { "X-Requested-With": "XMLHttpRequest" }
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok) onOk(j);
-        else throw new Error((j && j.error) || window.pafishT("common.operation_failed"));
+      headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" }
+    }).then(function (r) {
+      return r.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!r.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || window.pafishT("common.operation_failed"));
+        }
+        return data;
       });
+    });
   }
-  function run(url, fd, okText) {
-    post(url, fd, function () {
+  function run(btn, url, fd, okText, idleLabel) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    post(url, fd).then(function () {
       if (typeof window.pafishToastReload === "function") window.pafishToastReload(okText, "success");
       else location.reload();
     }).catch(function (err) {
-      showMsg(err.message, true);
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      if (idleLabel) btn.textContent = idleLabel;
+      showMsg((err && err.message) || window.pafishT("common.operation_failed"), true);
     });
   }
 
   // 启用 / 卸载
   document.querySelectorAll(".admin-theme-activate").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      btn.disabled = true;
+      var label = btn.textContent;
       btn.textContent = window.pafishT("js.processing");
       var fd = new FormData();
       fd.append("name", btn.dataset.name);
       fd.append("_csrf", CSRF);
-      run("/admin/appearance/activate", fd, window.pafishT("js.theme_activated") + btn.dataset.title);
+      run(btn, URLS.activate, fd, window.pafishT("js.theme_activated") + btn.dataset.title, label);
     });
   });
   document.querySelectorAll(".admin-theme-uninstall").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      (window.pafishConfirm ? window.pafishConfirm(window.pafishT("js.confirm_delete_theme", {name: btn.dataset.title}), { title: window.pafishT("js.uninstall_theme"), accept: window.pafishT("js.uninstall_and_delete") }) : Promise.resolve(window.confirm(window.pafishT("js.permanently_delete_this_theme_this_cannot_be_undone")))).then(function (ok) {
-        if (!ok) return;
-        var deleteData = window.confirm(window.pafishT("js.also_delete_this_theme_s_settings_data_and"));
-        btn.disabled = true;
+      var dataPrompt = window.pafishT("js.also_delete_this_theme_s_settings_data_and").split("\n");
+      var options = {
+        title: window.pafishT("js.uninstall_theme"),
+        accept: window.pafishT("js.uninstall_and_delete"),
+        detail: dataPrompt[1] || "",
+        check: { label: dataPrompt[0] }
+      };
+      var ask = window.pafishConfirm
+        ? window.pafishConfirm(window.pafishT("js.confirm_delete_theme", {name: btn.dataset.title}), options)
+        : Promise.resolve(window.confirm(window.pafishT("js.permanently_delete_this_theme_this_cannot_be_undone")) ? { confirmed: true, checked: window.confirm(dataPrompt[0]) } : false);
+      ask.then(function (choice) {
+        if (!choice) return;
+        var deleteData = !!(choice && choice.confirmed && choice.checked);
+        var label = btn.textContent;
         btn.textContent = window.pafishT("js.processing");
         var fd = new FormData();
         fd.append("name", btn.dataset.name);
         fd.append("delete_data", deleteData ? "1" : "0");
         fd.append("_csrf", CSRF);
-        run("/admin/appearance/uninstall", fd, window.pafishT("js.theme_uninstalled") + btn.dataset.title);
+        run(btn, URLS.uninstall, fd, window.pafishT("js.theme_uninstalled") + btn.dataset.title, label);
       });
     });
   });
@@ -194,15 +220,29 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
   var uploadBtn = document.getElementById("themeUploadBtn");
   var zipName = document.getElementById("themeZipName");
   var zipPicker = document.getElementById("themeZipPicker");
+  var installModal = document.getElementById("theme-install");
+
+  function resetPicker() {
+    zipInput.value = "";
+    zipName.textContent = window.pafishT("js.only_zip_files_are_supported");
+    zipPicker.classList.remove("is-ready");
+    uploadBtn.disabled = true;
+  }
+  document.querySelectorAll('[data-open-install="#theme-install"]').forEach(function (opener) {
+    opener.addEventListener("click", resetPicker);
+  });
+  if (installModal) {
+    installModal.addEventListener("click", function (event) {
+      if (event.target.closest("[data-modal-close]")) resetPicker();
+    });
+  }
   zipInput.addEventListener("change", function () {
     if (zipInput.files && zipInput.files[0]) {
       zipName.textContent = zipInput.files[0].name;
       zipPicker.classList.add("is-ready");
       uploadBtn.disabled = false;
     } else {
-      zipName.textContent = window.pafishT("js.only_zip_files_are_supported");
-      zipPicker.classList.remove("is-ready");
-      uploadBtn.disabled = true;
+      resetPicker();
     }
   });
   uploadBtn.addEventListener("click", function () {
@@ -211,17 +251,19 @@ $themeActive = count(array_filter($themes, static fn (array $theme): bool => !em
       return;
     }
     uploadBtn.disabled = true;
+    uploadBtn.setAttribute("aria-busy", "true");
     uploadBtn.textContent = window.pafishT("js.installing");
     var fd = new FormData();
     fd.append("zip", zipInput.files[0]);
     fd.append("_csrf", CSRF);
-    post("/admin/appearance/install", fd, function (j) {
+    post(URLS.install, fd).then(function (j) {
       var message = (j.updated ? window.pafishT("js.theme_updated") : window.pafishT("js.theme_installed")) + j.title + " v" + j.version;
       if (typeof window.pafishToastReload === "function") window.pafishToastReload(message, "success");
       else location.reload();
     }).catch(function (err) {
-      showMsg(err.message, true);
+      showMsg((err && err.message) || window.pafishT("common.operation_failed"), true);
       uploadBtn.disabled = false;
+      uploadBtn.removeAttribute("aria-busy");
       uploadBtn.textContent = window.pafishT("js.install_theme");
     });
   });

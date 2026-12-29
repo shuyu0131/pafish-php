@@ -200,12 +200,17 @@ final class V1Controller
         ]);
     }
 
-    /** GET /api/v1/posts/{slug} */
+    /** GET /api/v1/posts/{slug}?format=markdown|blocks */
     public function postDetail(Request $request, Response $response, array $args): Response
     {
         $fail = ApiKey::check($request);
         if ($fail !== null) {
             return $this->authError($response, $fail);
+        }
+
+        $format = strtolower(trim((string) ($request->getQueryParams()['format'] ?? '')));
+        if ($format !== '' && !in_array($format, ['markdown', 'blocks'], true)) {
+            return $this->json($response, ['error' => 'format 取值 markdown|blocks'], 400);
         }
 
         $p = $this->fetchPostBySlug((string) ($args['slug'] ?? ''));
@@ -228,6 +233,14 @@ final class V1Controller
         $item = $this->postListItem($p);
         $item['content'] = $p['content'];
         $item['contentFormat'] = $p['content_format'] ?? 'markdown';
+        $item['contentHtml'] = \Pafish\Services\Content::render((string) $p['content'], (string) ($p['content_format'] ?? 'markdown'));
+        if ($format === 'markdown') {
+            $item['content'] = \Pafish\Services\AiContent::toMarkdown((string) $p['content'], (string) ($p['content_format'] ?? 'markdown'));
+            $item['contentFormat'] = 'markdown';
+        } elseif ($format === 'blocks') {
+            $item['content'] = \Pafish\Services\AiContent::toDocument((string) $p['content'], (string) ($p['content_format'] ?? 'markdown'));
+            $item['contentFormat'] = 'blocks';
+        }
         $item['seoTitle'] = $p['seo_title'];
         $item['metaDescription'] = $p['meta_description'];
         $item['updatedAt'] = $this->iso($p['updated_at']);

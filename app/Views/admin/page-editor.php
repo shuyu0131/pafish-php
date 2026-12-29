@@ -19,9 +19,16 @@ $template = $isEdit ? (string) $page['template'] : 'default';
 
     <header class="admin-editor-header">
       <div class="admin-editor-heading">
+        <a class="btn btn-ghost btn-sm" href="<?= e(url_to('/admin/pages')) ?>"><?= admin_icon('arrow-left', 15) ?><?= e(t('common.back')) ?></a>
         <h1 class="admin-h1"><?= $isEdit ? t('admin.edit_page') : t('admin.new_page') ?></h1>
       </div>
       <div class="admin-editor-header-actions">
+        <?php if ($isEdit): ?>
+          <a class="btn btn-ghost admin-editor-history" href="<?= e(url_to('/admin/content/page/' . $pageId . '/revisions/page')) ?>"><?= e(t('admin.content_revisions')) ?></a>
+        <?php endif; ?>
+        <?php if ($isEdit && $status === 'PUBLISHED'): ?>
+          <a class="btn btn-ghost" href="<?= e(content_url('page', $page)) ?>" target="_blank" rel="noopener"><?= admin_icon('eye', 15) ?><?= e(t('admin.view')) ?></a>
+        <?php endif; ?>
         <button type="submit" class="btn btn-outline" data-save="draft"><?= e(t('admin.save_draft')) ?></button>
         <button type="submit" class="btn btn-primary admin-publish-primary" data-save="publish"><?= $status === 'PUBLISHED' ? t('admin.save_changes') : t('admin.publish') ?></button>
       </div>
@@ -40,6 +47,7 @@ $template = $isEdit ? (string) $page['template'] : 'default';
         <div class="admin-md-editor">
           <div id="markdownMount"></div>
           <input type="hidden" id="fContentFormat" name="content_format" data-editor-new="<?= $isEdit ? '0' : '1' ?>" value="<?= e($page['content_format'] ?? 'markdown') ?>">
+          <input type="hidden" id="fContentVersion" name="content_version" value="<?= (int) ($page['content_version'] ?? 1) ?>">
           <textarea id="fContent" name="content" hidden
                     maxlength="16000000"><?= e($content) ?></textarea>
         </div>
@@ -115,7 +123,12 @@ $template = $isEdit ? (string) $page['template'] : 'default';
 
 <script>
 window.PAFISH_PAGE_EDITOR = {
+  draftKey: <?= json_encode(url_to('/admin') . ':' . \Pafish\Core\Auth::id() . ':page:' . $pageId) ?>,
+  sharedUrl: <?= json_encode($isEdit ? url_to('/admin/content/page/' . $pageId . '/shared') : '') ?>,
   saveUrl: <?= json_encode(url_to($isEdit ? '/admin/pages/' . $pageId . '/save' : '/admin/pages/save')) ?>,
+  lockUrl: <?= json_encode($isEdit ? url_to('/admin/content/page/' . $pageId . '/lock') : '') ?>,
+  collabUrl: <?= json_encode($isEdit ? url_to('/admin/content/page/' . $pageId . '/collab') : '') ?>,
+  collabActive: <?= json_encode($isEdit && \Pafish\Services\ContentCollaboration::hasRoom('page', $pageId, (int) ($page['content_version'] ?? 1))) ?>,
   listUrl: <?= json_encode(url_to('/admin/pages')) ?>,
   previewUrl: <?= json_encode(url_to('/api/md-preview')) ?>,
   uploadUrl: <?= json_encode(url_to('/api/upload')) ?>,

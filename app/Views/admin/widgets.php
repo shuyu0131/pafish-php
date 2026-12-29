@@ -27,6 +27,15 @@ $typeHints = [
     'recent_micro_statuses' => t('admin.show_recent_public_notes'),
     'custom' => t('admin.add_custom_content'),
 ];
+$typeIcons = [
+    'categories' => 'folder',
+    'tags' => 'tags',
+    'recent_posts' => 'file-text',
+    'hot_posts' => 'trend',
+    'recent_comments' => 'message',
+    'recent_micro_statuses' => 'pen',
+    'custom' => 'edit',
+];
 ?>
 <div class="admin-stack admin-detail-page admin-widgets-page">
   <div class="admin-page-head">
@@ -117,7 +126,8 @@ $typeHints = [
         <div class="admin-widget-available-list">
           <?php foreach ($types as $t): ?>
             <div class="admin-widget-available-row">
-              <div>
+              <span class="admin-widget-available-icon" aria-hidden="true"><?= admin_icon($typeIcons[$t] ?? 'layout', 18) ?></span>
+              <div class="admin-widget-available-copy">
                 <strong><?= e($typeLabels[$t] ?? $t) ?></strong>
                 <span><?= e($typeHints[$t] ?? '') ?></span>
               </div>

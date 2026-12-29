@@ -59,6 +59,16 @@ final class ExtensionContext
         ExtensionKernel::provider($this->kind, $this->name, $key, $handler);
     }
 
+    /**
+     * 向核心 Abilities 总线声明式注册一项能力（AI / 自动化可发现、可调用）。
+     * 来源自动标记为 plugin:名称 或 theme:名称，扩展停用或切换时随来源清理。
+     */
+    public function ability(string $name, array $definition): void
+    {
+        $definition['source'] = $this->kind . ':' . $this->name;
+        Abilities::register($name, $definition);
+    }
+
     /** 注册生命周期回调。 */
     public function lifecycle(string $phase, callable $handler): void
     {

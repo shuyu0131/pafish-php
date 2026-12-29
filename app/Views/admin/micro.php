@@ -64,11 +64,15 @@ window.PAFISH_MICRO_EDITOR = {
   ?>
 <div class="admin-stack admin-list-page admin-micro-list">
   <div class="admin-page-head"><div><h1 class="admin-h1"><?= e(t('admin.notes')) ?></h1><p class="admin-page-sub"><?= e(t('admin.total')) ?> <?= (int) $total ?> <?= e(t('admin.items')) ?></p></div><div class="admin-head-actions"><a class="btn btn-primary" href="<?= e(url_to('/admin/micro/new')) ?>"><?= admin_icon('plus', 15) ?><span><?= e(t('admin.new_note')) ?></span></a></div></div>
-  <form class="admin-list-toolbar admin-list-filter-form" method="get" action="<?= e(url_to('/admin/micro')) ?>">
-    <input class="input" type="search" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_content')) ?>">
-    <select class="input" name="status"><option value=""><?= e(t('admin.all_statuses')) ?></option><option value="PUBLISHED"<?= ($filters['status'] ?? '') === 'PUBLISHED' ? ' selected' : '' ?>><?= e(t('admin.published')) ?></option><option value="DRAFT"<?= ($filters['status'] ?? '') === 'DRAFT' ? ' selected' : '' ?>><?= e(t('admin.draft')) ?></option></select>
+  <form class="admin-list-toolbar admin-list-filter-form" method="get" action="<?= e(url_to('/admin/micro')) ?>" role="search">
+    <div class="admin-filter-search">
+      <?= admin_icon('search', 16) ?>
+      <input class="input" type="search" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="<?= e(t('admin.search_content')) ?>" aria-label="<?= e(t('admin.search_content')) ?>">
+    </div>
+    <select class="input admin-filter-select" name="status" aria-label="<?= e(t('common.status')) ?>"><option value=""><?= e(t('admin.all_statuses')) ?></option><option value="PUBLISHED"<?= ($filters['status'] ?? '') === 'PUBLISHED' ? ' selected' : '' ?>><?= e(t('admin.published')) ?></option><option value="DRAFT"<?= ($filters['status'] ?? '') === 'DRAFT' ? ' selected' : '' ?>><?= e(t('admin.draft')) ?></option></select>
     <?php if ((int) ($per ?? 20) !== 20): ?><input type="hidden" name="per" value="<?= (int) $per ?>"><?php endif; ?>
-    <button class="btn btn-primary" type="submit"><?= admin_icon('search', 15) ?><?= e(t('admin.filter')) ?></button>
+    <button class="btn btn-outline" type="submit"><?= admin_icon('search', 15) ?><span><?= e(t('admin.filter')) ?></span></button>
+    <?php if (($filters['q'] ?? '') !== '' || ($filters['status'] ?? '') !== ''): ?><a class="btn btn-ghost" href="<?= e(url_to('/admin/micro')) ?>"><?= e(t('common.clear')) ?></a><?php endif; ?>
   </form>
   <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th><?= e(t('admin.content')) ?></th><th class="admin-table-secondary"><?= e(t('common.status')) ?></th><th class="admin-table-secondary"><?= e(t('admin.author')) ?></th><th class="admin-table-secondary"><?= e(t('admin.updated')) ?></th><th class="admin-col-ops"><?= e(t('common.actions')) ?></th></tr></thead><tbody>
   <?php if ($items === []): ?><tr><td colspan="5"><div class="admin-empty-list"><?= admin_icon('message', 32) ?><p><?= e(t('admin.no_notes_yet')) ?></p><a class="btn btn-outline" href="<?= e(url_to('/admin/micro/new')) ?>"><?= e(t('admin.write_your_first_note')) ?></a></div></td></tr><?php endif; ?>

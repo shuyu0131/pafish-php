@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS posts (
   allow_comments  TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '逐篇评论开关；全站开关优先，关闭仍展示历史评论',
   content         MEDIUMTEXT      NOT NULL COMMENT '正文或组件内容',
   content_format  VARCHAR(16)     NOT NULL DEFAULT 'markdown' COMMENT 'markdown/html，HTML 写入需净化',
+  content_text    MEDIUMTEXT      NULL COMMENT '正文纯文本派生，搜索/摘要/AI 使用；由保存与迁移回填',
+  content_version INT UNSIGNED    NOT NULL DEFAULT 1 COMMENT '内容版本号，乐观锁与协同使用',
   template        VARCHAR(40)     NOT NULL DEFAULT 'default' COMMENT '文章模板标识；default 使用分类或默认布局',
   cover_url       VARCHAR(500)    NULL COMMENT '内容或分类封面地址',
   status          VARCHAR(20)     NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/PENDING/CHANGES_REQUESTED/PUBLISHED/SCHEDULED，公开还需检查软删除和时间',
@@ -148,6 +150,8 @@ CREATE TABLE IF NOT EXISTS pages (
   slug         VARCHAR(255)    NOT NULL COMMENT 'URL 别名，受唯一索引保护',
   content      MEDIUMTEXT      NOT NULL COMMENT '正文或组件内容',
   content_format VARCHAR(16)    NOT NULL DEFAULT 'markdown' COMMENT 'markdown/html，HTML 写入需净化',
+  content_text MEDIUMTEXT      NULL COMMENT '正文纯文本派生，搜索/摘要/AI 使用；由保存与迁移回填',
+  content_version INT UNSIGNED NOT NULL DEFAULT 1 COMMENT '内容版本号，乐观锁与协同使用',
   status       VARCHAR(20)     NOT NULL DEFAULT 'DRAFT' COMMENT '所属业务状态',
   template     VARCHAR(50)     NOT NULL DEFAULT 'default' COMMENT '页面模板标识',
   allow_comments TINYINT(1)    NOT NULL DEFAULT 1 COMMENT '是否接受新评论；仍受全站开关控制',
@@ -352,6 +356,7 @@ CREATE TABLE IF NOT EXISTS post_reactions (
 
 -- 全文搜索索引（ngram 中文分词；MySQL 5.7.6+ / 8.0）
 ALTER TABLE posts ADD FULLTEXT INDEX ft_posts_search (title, excerpt, content) WITH PARSER ngram;
+ALTER TABLE posts ADD FULLTEXT INDEX ft_posts_content_text (title, excerpt, content_text) WITH PARSER ngram;
 
 -- 积分账本（核心用户能力）
 CREATE TABLE IF NOT EXISTS user_points (
@@ -442,3 +447,101 @@ CREATE TABLE IF NOT EXISTS permalink_redirects (
   PRIMARY KEY (old_path_hash),
   KEY idx_permalink_redirect_target (target_path(191))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT='内容别名永久跳转';
+
+
+-- 内容修订历史（文章/页面的改前快照；保留最近若干份，供恢复与对比）。
+CREATE TABLE IF NOT EXISTS content_revisions (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+  subject_type   VARCHAR(16)     NOT NULL COMMENT '内容类型：post 或 page',
+  subject_id     BIGINT UNSIGNED NOT NULL COMMENT '内容 ID',
+  title          VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '保存时的标题',
+  content        MEDIUMTEXT      NOT NULL COMMENT '保存时的正文原文',
+  content_format VARCHAR(16)     NOT NULL DEFAULT 'markdown' COMMENT '保存时的正文格式：markdown/html/blocks',
+  content_text   MEDIUMTEXT      NULL COMMENT '保存时的正文纯文本派生',
+  author_id      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '修改人用户 ID，0 表示系统或迁移',
+  source         VARCHAR(16)     NOT NULL DEFAULT 'save' COMMENT '来源：save|import|restore|ai|collab',
+  summary        VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '修订说明',
+  created_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '记录时间',
+  PRIMARY KEY (id),
+  KEY idx_content_revisions_subject (subject_type, subject_id, id),
+  KEY idx_content_revisions_created (created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT='文章与页面正文的历史修订快照';
+
+-- 与正式发布版本隔离的协作正文。
+CREATE TABLE IF NOT EXISTS content_collab (
+  subject_type VARCHAR(8) NOT NULL COMMENT '内容类型：post 或 page',
+  subject_id BIGINT UNSIGNED NOT NULL COMMENT '内容 ID',
+  base_version BIGINT UNSIGNED NOT NULL COMMENT '协作开始时的内容版本',
+  room CHAR(24) NOT NULL COMMENT '协作房间标识',
+  seed MEDIUMTEXT NOT NULL COMMENT '协作正文快照',
+  revision INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '当前协作修订号',
+  seed_revision INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '正文快照对应的协作修订号',
+  changes MEDIUMTEXT NOT NULL COMMENT '快照之后的增量变更',
+  peers TEXT NOT NULL COMMENT '在线成员与光标状态',
+  expires_at DATETIME NOT NULL COMMENT '协作房间过期时间',
+  PRIMARY KEY (subject_type, subject_id),
+  KEY idx_collab_expiry (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='实时协作正文与房间状态';
+
+CREATE TABLE IF NOT EXISTS content_collab_members (
+  subject_type VARCHAR(8) NOT NULL COMMENT '内容类型：post 或 page',
+  subject_id BIGINT UNSIGNED NOT NULL COMMENT '内容 ID',
+  user_id BIGINT UNSIGNED NOT NULL COMMENT '协作成员用户 ID',
+  access_role VARCHAR(12) NOT NULL COMMENT '协作权限角色',
+  expires_at DATETIME NULL COMMENT '授权到期时间，空表示长期有效',
+  invited_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近邀请或授权变更时间',
+  read_at DATETIME NULL COMMENT '邀请已读时间',
+  PRIMARY KEY (subject_type,subject_id,user_id),
+  KEY idx_collab_member (user_id,expires_at),
+  CONSTRAINT fk_collab_member_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='内容协作授权与邀请';
+
+CREATE TABLE IF NOT EXISTS content_patterns (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '样板 ID',
+  user_id BIGINT UNSIGNED NOT NULL COMMENT '样板所有者用户 ID',
+  name VARCHAR(60) NOT NULL COMMENT '样板名称',
+  document MEDIUMTEXT NOT NULL COMMENT '样板区块文档',
+  sync_key CHAR(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT '同步引用标识，普通样板为空',
+  revision INT UNSIGNED NOT NULL DEFAULT 1 COMMENT '样板修订号',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_pattern_sync (sync_key),
+  UNIQUE KEY uq_pattern_name (user_id,name),
+  CONSTRAINT fk_pattern_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户区块样板';
+
+CREATE TABLE IF NOT EXISTS content_notes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '批注 ID',
+  subject_type VARCHAR(8) NOT NULL COMMENT '内容类型：post 或 page',
+  subject_id BIGINT UNSIGNED NOT NULL COMMENT '内容 ID',
+  author_id BIGINT UNSIGNED NOT NULL COMMENT '批注作者用户 ID',
+  request_id CHAR(24) NOT NULL COMMENT '批注请求去重标识',
+  thread_id BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '所属讨论串 ID',
+  payload TEXT NOT NULL COMMENT '批注事件内容',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '批注创建时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_note_request (subject_type,subject_id,author_id,request_id),
+  KEY idx_note_stream (subject_type,subject_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='内容协作批注与讨论';
+
+CREATE TABLE IF NOT EXISTS content_mentions (
+  note_id BIGINT UNSIGNED NOT NULL COMMENT '关联批注 ID',
+  user_id BIGINT UNSIGNED NOT NULL COMMENT '被提醒用户 ID',
+  read_at DATETIME NULL COMMENT '提醒已读时间',
+  PRIMARY KEY (note_id,user_id),
+  KEY idx_mention_user (user_id,read_at,note_id),
+  CONSTRAINT fk_mention_note FOREIGN KEY (note_id) REFERENCES content_notes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_mention_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='批注成员提醒';
+
+-- 内容编辑占用租约（自动保存与冲突提示；过期视为空闲）。
+CREATE TABLE IF NOT EXISTS content_locks (
+  subject_type VARCHAR(16)     NOT NULL COMMENT '内容类型：post 或 page',
+  subject_id   BIGINT UNSIGNED NOT NULL COMMENT '内容 ID',
+  user_id      BIGINT UNSIGNED NOT NULL COMMENT '占用编辑的用户 ID',
+  user_name    VARCHAR(100)    NOT NULL DEFAULT '' COMMENT '占用者显示名',
+  token        CHAR(64)        NOT NULL COMMENT '本次编辑会话令牌',
+  expires_at   DATETIME        NOT NULL COMMENT '租约到期时间',
+  updated_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最近心跳时间',
+  PRIMARY KEY (subject_type, subject_id),
+  KEY idx_content_locks_expires (expires_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT='文章与页面编辑占用租约';

@@ -12,6 +12,7 @@ $hasExtensionMeta = $extensionMetaFields !== [];
 $legacyCustomFieldsVisible = $customFields !== [] || !$hasExtensionMeta;
 $template = (string) ($post['template'] ?? 'default');
 $templateUnavailable = !array_key_exists($template, $templateOptions);
+$allowNewCategories = !$submissionMode && \Pafish\Core\Auth::isAdmin();
 $editorData = [
     'initial' => [
         'title' => (string) $post['title'],
@@ -40,14 +41,19 @@ $editorData = [
     ],
     'isEdit' => $isEdit,
     'postId' => $postId,
+    'draftKey' => url_to('/admin') . ':' . \Pafish\Core\Auth::id() . ($submissionMode ? ':submission:' : ':post:') . (int) $postId,
+    'sharedUrl' => $isEdit && !$submissionMode ? url_to('/admin/content/post/' . (int) $postId . '/shared') : '',
     'isScheduled' => $isScheduled,
     'hasPassword' => $hasPassword,
     'submissionMode' => $submissionMode,
     'emptyContentAllowed' => $submissionMode && !empty($submissionHasExtensionContent),
     'autosaveEnabled' => !$submissionMode,
-    'allowNewCategories' => !$submissionMode && \Pafish\Core\Auth::isAdmin(),
+    'allowNewCategories' => $allowNewCategories,
     'allowNewTags' => !$submissionMode && \Pafish\Core\Auth::isAdmin(),
     'saveUrl' => url_to($submissionMode ? '/admin/submissions/save' : ($isEdit ? '/admin/posts/' . $postId . '/save' : '/admin/posts/save')),
+    'lockUrl' => $isEdit && !$submissionMode ? url_to('/admin/content/post/' . (int) $postId . '/lock') : '',
+    'collabUrl' => $isEdit && !$submissionMode ? url_to('/admin/content/post/' . (int) $postId . '/collab') : '',
+    'collabActive' => $isEdit && !$submissionMode && \Pafish\Services\ContentCollaboration::hasRoom('post', (int) $postId, (int) ($post['content_version'] ?? 1)),
     'editUrl' => url_to($submissionMode ? '/admin/submissions/{id}/edit' : '/admin/posts/{id}/edit'),
     'listUrl' => url_to($submissionMode ? '/admin?section=posts' : '/admin/posts'),
     'previewUrl' => url_to('/api/md-preview'),
@@ -93,6 +99,9 @@ $editorData = [
         <?php if ($isEdit && !$submissionMode): ?><p class="admin-autosave" data-autosave role="status"><?= e(t('admin.autosave_every_60_seconds')) ?></p><?php endif; ?>
       </div>
       <div class="admin-editor-header-actions">
+        <?php if ($isEdit && !$submissionMode): ?>
+          <a class="btn btn-ghost admin-editor-history" href="<?= e(url_to('/admin/content/post/' . (int) $postId . '/revisions/page')) ?>"><?= e(t('admin.content_revisions')) ?></a>
+        <?php endif; ?>
         <?php if ($isEdit && $post['status'] === 'PUBLISHED'): ?>
           <details class="admin-editor-more">
             <summary class="btn btn-ghost"><?= e(t('admin.more_actions')) ?></summary>
@@ -128,6 +137,7 @@ $editorData = [
         <div class="admin-md-editor">
           <div id="markdownMount"></div>
           <input type="hidden" id="fContentFormat" name="content_format" data-editor-new="<?= $isEdit ? '0' : '1' ?>" value="<?= e($post['content_format'] ?? 'markdown') ?>">
+          <input type="hidden" id="fContentVersion" name="content_version" value="<?= (int) ($post['content_version'] ?? 1) ?>">
           <textarea id="fContent" name="content" hidden
                     maxlength="16000000"><?= e($post['content']) ?></textarea>
         </div>
@@ -202,8 +212,17 @@ $editorData = [
             <h3><?= e(t('admin.publishing_settings')) ?></h3>
           </div>
           <div class="admin-field">
-            <label class="label" for="catTrigger"><?= e(t('common.category')) ?></label>
-            <div class="admin-cat-select" id="catSelect"></div>
+            <label class="label" for="fCategory"><?= e(t('common.category')) ?></label>
+            <select class="input" id="fCategory" name="category_id">
+              <option value=""><?= e(t('js.uncategorized')) ?></option>
+              <?php foreach ($catTree as $cat): ?>
+                <?php $catDepth = max(0, (int) $cat['depth']); ?>
+                <option value="<?= e((string) $cat['id']) ?>"<?= (string) $cat['id'] === (string) $post['category_id'] ? ' selected' : '' ?>><?= str_repeat("\u{00A0}\u{00A0}\u{00A0}", $catDepth) ?><?= $catDepth > 0 ? '└ ' : '' ?><?= e((string) $cat['name']) ?></option>
+              <?php endforeach; ?>
+              <?php if ($allowNewCategories): ?>
+                <option value="__new__"><?= e(t('js.new_category_b0de4a')) ?></option>
+              <?php endif; ?>
+            </select>
             <div class="admin-field-hint" data-new-cat-wrap hidden>
               <input class="input" id="fNewCategory" name="new_category" placeholder="<?= e(t('admin.enter_a_new_category_name_created_when_saving')) ?>" maxlength="100">
             </div>

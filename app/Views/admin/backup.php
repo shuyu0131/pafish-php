@@ -114,12 +114,15 @@ $fmtSize = static function (int $bytes): string {
     return fetch(url, {
       method: "POST",
       body: fd,
-      headers: { "X-Requested-With": "XMLHttpRequest" }
+      headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" }
     })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok) onOk(j);
-        else throw new Error((j && j.error) || window.pafishT("common.operation_failed"));
+      .then(function (r) {
+        return r.text().then(function (text) {
+          var j = null;
+          try { j = text ? JSON.parse(text) : null; } catch (e) {}
+          if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || window.pafishT("common.operation_failed"));
+          onOk(j);
+        });
       });
   }
   function run(url, fd, okText) {
@@ -138,7 +141,7 @@ $fmtSize = static function (int $bytes): string {
     createBtn.textContent = window.pafishT("js.backing_up");
     var fd = new FormData();
     fd.append("_csrf", CSRF);
-    post("/admin/backup/create", fd, function (j) {
+    post(<?= json_encode(url_to('/admin/backup/create')) ?>, fd, function (j) {
       persistMsg(window.pafishT("js.backup_complete") + j.file, false);
       location.reload();
     }).catch(function (err) {
@@ -159,7 +162,7 @@ $fmtSize = static function (int $bytes): string {
     var fd = new FormData();
     fd.append("file", fileInput.files[0]);
     fd.append("_csrf", CSRF);
-    post("/admin/backup/upload", fd, function (j) {
+    post(<?= json_encode(url_to('/admin/backup/upload')) ?>, fd, function (j) {
       persistMsg(window.pafishT("js.uploaded_select_it_from_the_list_below_to") + j.file, false);
       location.reload();
     }).catch(function (err) {
@@ -206,8 +209,8 @@ $fmtSize = static function (int $bytes): string {
       fd.append("file", row.dataset.file);
       fd.append("confirm", box.querySelector(".admin-backup-confirm").value);
       fd.append("_csrf", CSRF);
-      post("/admin/backup/restore", fd, function (j) {
-        persistMsg(window.pafishT("js.from") + j.restored + window.pafishT("js.restored_safety_backup") + j.safety + "）", false);
+      post(<?= json_encode(url_to('/admin/backup/restore')) ?>, fd, function (j) {
+        persistMsg(window.pafishT("js.restored_from_with_safety_backup", {file: j.restored, safety: j.safety}), false);
         location.reload();
       }).catch(function (err) {
         showMsg(err.message, true);
@@ -224,7 +227,7 @@ $fmtSize = static function (int $bytes): string {
       var fd = new FormData();
       fd.append("file", row.dataset.file);
       fd.append("_csrf", CSRF);
-      run("/admin/backup/delete", fd, window.pafishT("js.deleted") + row.dataset.file);
+      run(<?= json_encode(url_to('/admin/backup/delete')) ?>, fd, window.pafishT("js.deleted") + row.dataset.file);
     });
   });
 })();

@@ -178,8 +178,8 @@
   .post-composer .admin-editor-side .admin-field { margin: 0; }
   .post-composer .admin-settings-card { gap: 18px; }
   .post-composer .admin-editor-card-heading { display: none; }
-  .post-composer .admin-editor-side :is(.input, .admin-cat-trigger, .admin-control-trigger) { min-height: 44px; font-size: 16px; }
-  .post-composer .admin-editor-side :is(.admin-cat-item, .admin-advanced summary) { min-height: 44px; }
+  .post-composer .admin-editor-side :is(.input, .admin-control-trigger) { min-height: 44px; font-size: 16px; }
+  .post-composer .admin-editor-side .admin-advanced summary { min-height: 44px; }
   .post-composer .admin-editor-side .admin-field-hint { font-size: 13px; }
   .post-composer [data-step="review"] .post-review { display: grid; gap: 10px; padding: 20px 0; border-bottom: 1px solid var(--border); }
   .post-composer .post-review h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.45; overflow-wrap: anywhere; }
